@@ -1,11 +1,6 @@
-import type { ObjectId, WireObject } from "@wiretext/engine";
+import type { LayerId, ObjectId, WireObject } from "@wiretext/engine";
 
-import {
-  expandToGroups,
-  getMaxZIndex,
-  getMinZIndex,
-  pushHistory,
-} from "./helpers";
+import { expandToGroups, pushHistory } from "./helpers";
 import type { EditorActions, EditorSet } from "./types";
 
 type ZOrderActions = Pick<
@@ -114,6 +109,44 @@ const stepZOrder = (
   return newObjects;
 };
 
+/** Re-index zIndex contiguously per affected layer, moving targets to front or back. */
+const moveZOrderToEdge = (
+  objects: WireObject[],
+  idSet: Set<ObjectId>,
+  edge: "front" | "back"
+): WireObject[] => {
+  const affectedLayers = new Set<LayerId>();
+  for (const obj of objects) {
+    if (idSet.has(obj.id)) {
+      affectedLayers.add(obj.layerId);
+    }
+  }
+  if (affectedLayers.size === 0) {
+    return objects;
+  }
+
+  const zIndexMap = new Map<ObjectId, number>();
+  for (const layerId of affectedLayers) {
+    const sorted = objects
+      .filter((o) => o.layerId === layerId)
+      .toSorted((a, b) => a.zIndex - b.zIndex);
+    const nonTargets = sorted.filter((o) => !idSet.has(o.id));
+    const targets = sorted.filter((o) => idSet.has(o.id));
+    const reordered =
+      edge === "front"
+        ? [...nonTargets, ...targets]
+        : [...targets, ...nonTargets];
+    for (const [i, obj] of reordered.entries()) {
+      zIndexMap.set(obj.id, i);
+    }
+  }
+
+  return objects.map((obj) => {
+    const newZ = zIndexMap.get(obj.id);
+    return newZ === undefined ? obj : { ...obj, zIndex: newZ };
+  });
+};
+
 export const createZOrderActions = (set: EditorSet): ZOrderActions => ({
   bringForward: (ids) => {
     set((state) => {
@@ -128,24 +161,12 @@ export const createZOrderActions = (set: EditorSet): ZOrderActions => ({
   bringToFront: (ids) => {
     set((state) => {
       const idSet = expandToGroups(new Set(ids), state.objects);
-      const firstTarget = state.objects.find((o) => idSet.has(o.id));
-      if (!firstTarget) {
+      if (!state.objects.some((o) => idSet.has(o.id))) {
         return state;
       }
-      const { layerId } = firstTarget;
-      const layerObjs = state.objects.filter(
-        (o) => o.layerId === layerId && !idSet.has(o.id)
-      );
-      let nextZ = getMaxZIndex(layerObjs) + 1;
       return {
         ...pushHistory(state),
-        objects: state.objects.map((obj) => {
-          if (!idSet.has(obj.id)) {
-            return obj;
-          }
-          nextZ += 1;
-          return { ...obj, zIndex: nextZ };
-        }),
+        objects: moveZOrderToEdge(state.objects, idSet, "front"),
       };
     });
   },
@@ -186,26 +207,12 @@ export const createZOrderActions = (set: EditorSet): ZOrderActions => ({
   sendToBack: (ids) => {
     set((state) => {
       const idSet = expandToGroups(new Set(ids), state.objects);
-      const targetObjs = state.objects.filter((o) => idSet.has(o.id));
-      const [firstTarget] = targetObjs;
-      if (!firstTarget) {
+      if (!state.objects.some((o) => idSet.has(o.id))) {
         return state;
       }
-      const { layerId } = firstTarget;
-      const layerObjs = state.objects.filter(
-        (o) => o.layerId === layerId && !idSet.has(o.id)
-      );
-      const minZ = getMinZIndex(layerObjs);
-      let nextZ = Math.max(0, minZ - targetObjs.length);
       return {
         ...pushHistory(state),
-        objects: state.objects.map((obj) => {
-          if (!idSet.has(obj.id)) {
-            return obj;
-          }
-          nextZ += 1;
-          return { ...obj, zIndex: nextZ };
-        }),
+        objects: moveZOrderToEdge(state.objects, idSet, "back"),
       };
     });
   },

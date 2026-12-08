@@ -47,7 +47,7 @@ export const ExamplesDialog = ({ open, onClose }: ExamplesDialogProps) => {
 
   const handleLoadLayout = (layout: ShowcaseLayout) => {
     const { objects: filled, layer } = fillDefaults(layout.objects);
-    useEditorStore.getState().loadDocument(filled, [layer]);
+    useEditorStore.getState().loadDocument(filled, [layer], false);
     onClose();
   };
 

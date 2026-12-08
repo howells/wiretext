@@ -206,6 +206,122 @@ describe("z-order", () => {
     expect(zOf(c.id)).toBe(1);
     expect(zOf(b.id)).toBe(0);
   });
+
+  it("sendToBack moves the target strictly below zIndex 0 objects", () => {
+    const { a, b, c } = addThree();
+    state().sendToBack([c.id]);
+    expect(zOf(c.id)).toBe(0);
+    expect(zOf(a.id)).toBe(1);
+    expect(zOf(b.id)).toBe(2);
+  });
+
+  it("sendToBack on the sole object in a layer keeps finite zIndex 0", () => {
+    const a = state().addObject(makeBox(0));
+    state().sendToBack([a.id]);
+    expect(zOf(a.id)).toBe(0);
+  });
+
+  it("bringToFront and sendToBack handle multi-layer selections per layer", () => {
+    const a1 = state().addObject(makeBox(0));
+    const a2 = state().addObject(makeBox(1));
+    const layer2 = state().addLayer("Layer 2");
+    state().setActiveLayer(layer2.id);
+    const b1 = state().addObject(makeBox(0));
+    const b2 = state().addObject(makeBox(1));
+
+    state().bringToFront([a1.id, b1.id]);
+    expect(zOf(a1.id)).toBeGreaterThan(zOf(a2.id) ?? -1);
+    expect(zOf(b1.id)).toBeGreaterThan(zOf(b2.id) ?? -1);
+  });
+});
+
+describe("undo reconciliation & atomic edits", () => {
+  it("reconciles activeLayerId and prunes deleted selection ids on undo", () => {
+    const addedLayer = state().addLayer("Temp");
+    state().setActiveLayer(addedLayer.id);
+    const obj = state().addObject(makeBox());
+    state().setSelection(new Set([obj.id]));
+
+    state().undo();
+    expect(state().selection.size).toBe(0);
+
+    state().undo();
+    expect(state().activeLayerId).toBe(LAYER_ID);
+  });
+
+  it("loadDocument resets history by default so Cmd+Z does not wipe a loaded doc", () => {
+    state().loadDocument(
+      [
+        {
+          borderStyle: "single",
+          height: 5,
+          id: "loaded-1",
+          layerId: LAYER_ID,
+          position: { col: 0, row: 0 },
+          type: "box",
+          width: 5,
+          zIndex: 0,
+        },
+      ],
+      [{ id: LAYER_ID, locked: false, name: "Layer 1", visible: true }]
+    );
+    expect(state().past).toHaveLength(0);
+    state().undo();
+    expect(state().objects).toHaveLength(1);
+  });
+
+  it("setRectBounds updates position and size in a single undo entry", () => {
+    const a = state().addObject(makeBox());
+    const pastBefore = state().past.length;
+    state().setRectBounds(a.id, 4, 3, 12, 8);
+    expect(state().past).toHaveLength(pastBefore + 1);
+    const resized = state().objects.find((o) => o.id === a.id);
+    expect(resized?.position).toEqual({ col: 4, row: 3 });
+
+    state().undo();
+    const restored = state().objects.find((o) => o.id === a.id);
+    expect(restored?.position).toEqual({ col: 0, row: 0 });
+  });
+
+  it("snapshotHistory + transient moveSelection collapses a drag into one undo entry", () => {
+    const a = state().addObject(makeBox());
+    state().setSelection(new Set([a.id]));
+    const pastBefore = state().past.length;
+
+    state().snapshotHistory();
+    state().moveSelection(1, 0, false);
+    state().moveSelection(1, 1, false);
+    state().moveSelection(2, 0, false);
+
+    expect(state().past).toHaveLength(pastBefore + 1);
+    expect(state().objects.find((o) => o.id === a.id)?.position).toEqual({
+      col: 4,
+      row: 1,
+    });
+
+    state().undo();
+    expect(state().objects.find((o) => o.id === a.id)?.position).toEqual({
+      col: 0,
+      row: 0,
+    });
+  });
+
+  it("deleteObject and cutSelection strip groupId from orphaned 1-member groups", () => {
+    const a = state().addObject(makeBox());
+    const b = state().addObject(makeBox());
+    state().setSelection(new Set([a.id, b.id]));
+    state().groupSelection();
+
+    state().deleteObject(a.id);
+    expect(state().objects.find((o) => o.id === b.id)?.groupId).toBeUndefined();
+
+    const c = state().addObject(makeBox());
+    state().setSelection(new Set([b.id, c.id]));
+    state().groupSelection();
+    state().setSelection(new Set([b.id]));
+    state().cutSelection();
+    expect(state().objects.find((o) => o.id === c.id)?.groupId).toBeUndefined();
+  });
 });
 
 const emptySnapshot = (): HistorySnapshot => ({ layers: [], objects: [] });

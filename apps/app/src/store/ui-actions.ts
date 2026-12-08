@@ -2,7 +2,13 @@ import type { ObjectId } from "@wiretext/engine";
 
 import { trackToolSelected } from "@/lib/analytics";
 
-import type { EditorActions, EditorSet } from "./types";
+import type {
+  EditorActions,
+  EditorSet,
+  EditorState,
+  HistorySnapshot,
+} from "./types";
+import { MAX_HISTORY } from "./types";
 
 type UiActions = Pick<
   EditorActions,
@@ -26,6 +32,46 @@ type UiActions = Pick<
 
 type HistoryActions = Pick<EditorActions, "undo" | "redo">;
 
+const applySnapshot = (
+  state: EditorState,
+  snapshot: HistorySnapshot
+): Pick<
+  EditorState,
+  | "activeLayerId"
+  | "draft"
+  | "editingLabelId"
+  | "editingTextId"
+  | "layers"
+  | "marquee"
+  | "objects"
+  | "selection"
+  | "snapGuides"
+> => {
+  const validObjectIds = new Set(snapshot.objects.map((o) => o.id));
+  const selection = new Set<ObjectId>();
+  for (const id of state.selection) {
+    if (validObjectIds.has(id)) {
+      selection.add(id);
+    }
+  }
+  const activeLayerExists = snapshot.layers.some(
+    (l) => l.id === state.activeLayerId
+  );
+  return {
+    activeLayerId: activeLayerExists
+      ? state.activeLayerId
+      : (snapshot.layers[0]?.id ?? state.activeLayerId),
+    draft: null,
+    editingLabelId: null,
+    editingTextId: null,
+    layers: snapshot.layers,
+    marquee: null,
+    objects: snapshot.objects,
+    selection,
+    snapGuides: { cols: [], rows: [] },
+  };
+};
+
 export const createHistoryActions = (set: EditorSet): HistoryActions => ({
   redo: () => {
     set((state) => {
@@ -37,10 +83,12 @@ export const createHistoryActions = (set: EditorSet): HistoryActions => ({
         return state;
       }
       return {
+        ...applySnapshot(state, next),
         future: state.future.slice(1),
-        layers: next.layers,
-        objects: next.objects,
-        past: [...state.past, { layers: state.layers, objects: state.objects }],
+        past: [
+          ...state.past.slice(-(MAX_HISTORY - 1)),
+          { layers: state.layers, objects: state.objects },
+        ],
       };
     });
   },
@@ -55,12 +103,11 @@ export const createHistoryActions = (set: EditorSet): HistoryActions => ({
         return state;
       }
       return {
+        ...applySnapshot(state, previous),
         future: [
           { layers: state.layers, objects: state.objects },
-          ...state.future,
+          ...state.future.slice(0, MAX_HISTORY - 1),
         ],
-        layers: previous.layers,
-        objects: previous.objects,
         past: state.past.slice(0, -1),
       };
     });

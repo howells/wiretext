@@ -187,6 +187,30 @@ export const clearGroupId = (obj: WireObject): WireObject => {
   return copy;
 };
 
+/** Remove deleted objects and dissolve any remaining 1-member orphaned groups. */
+export const removeObjectsAndOrphanedGroups = (
+  objects: WireObject[],
+  idsToDelete: Set<ObjectId>
+): WireObject[] => {
+  const remaining = objects.filter((obj) => !idsToDelete.has(obj.id));
+  const groupCounts = new Map<string, number>();
+  for (const obj of remaining) {
+    if (obj.groupId !== undefined && obj.groupId !== "") {
+      groupCounts.set(obj.groupId, (groupCounts.get(obj.groupId) ?? 0) + 1);
+    }
+  }
+  return remaining.map((obj) => {
+    if (
+      obj.groupId !== undefined &&
+      obj.groupId !== "" &&
+      (groupCounts.get(obj.groupId) ?? 0) < 2
+    ) {
+      return clearGroupId(obj);
+    }
+    return obj;
+  });
+};
+
 /** Highest zIndex among the objects, or -1 when the list is empty. */
 export const getMaxZIndex = (objects: WireObject[]): number => {
   let max = -1;
@@ -196,15 +220,4 @@ export const getMaxZIndex = (objects: WireObject[]): number => {
     }
   }
   return max;
-};
-
-/** Lowest zIndex among the objects, or +Infinity when the list is empty. */
-export const getMinZIndex = (objects: WireObject[]): number => {
-  let min = Number.POSITIVE_INFINITY;
-  for (const obj of objects) {
-    if (obj.zIndex < min) {
-      min = obj.zIndex;
-    }
-  }
-  return min;
 };

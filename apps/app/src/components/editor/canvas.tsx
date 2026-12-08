@@ -16,7 +16,7 @@ import type {
   Viewport,
   WireObject,
 } from "@wiretext/engine";
-import { useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { CanvasBackground } from "@/components/editor/canvas/canvas-background";
@@ -37,7 +37,7 @@ interface CanvasProps {
   onGridHover?: (col: number, row: number) => void;
   onMouseDown?: (col: number, row: number, e: ReactMouseEvent) => void;
   onMouseMove?: (col: number, row: number, e: ReactMouseEvent) => void;
-  onMouseUp?: (col: number, row: number, e: ReactMouseEvent) => void;
+  onMouseUp?: (col: number, row: number) => void;
 }
 
 // Padding between object edge and bounding box
@@ -146,6 +146,28 @@ const openContextMenu = (col: number, row: number, x: number, y: number) => {
   state.setContextMenu({ targetObjectId, x, y });
 };
 
+const useWindowMouseUp = (
+  draggingRef: React.RefObject<boolean>,
+  lastGridPointRef: React.RefObject<{ col: number; row: number }>,
+  onMouseUp?: (col: number, row: number) => void
+) => {
+  const handleWindowMouseUp = useEffectEvent(() => {
+    if (!draggingRef.current) {
+      return;
+    }
+    draggingRef.current = false;
+    const { col, row } = lastGridPointRef.current;
+    onMouseUp?.(col, row);
+  });
+
+  useEffect(() => {
+    window.addEventListener("mouseup", handleWindowMouseUp);
+    return () => {
+      window.removeEventListener("mouseup", handleWindowMouseUp);
+    };
+  }, []);
+};
+
 export const Canvas = ({
   onMouseDown,
   onMouseMove,
@@ -164,6 +186,12 @@ export const Canvas = ({
 
   const { bind, isPanning, spaceHeld } = useViewportGestures();
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
+  const lastGridPointRef = useRef<{ col: number; row: number }>({
+    col: 0,
+    row: 0,
+  });
+  useWindowMouseUp(draggingRef, lastGridPointRef, onMouseUp);
 
   const { originCol, originRow, text } = composeCanvasText(
     objects,
@@ -182,6 +210,8 @@ export const Canvas = ({
     }
     const pt = getGridPoint(e);
     if (pt) {
+      draggingRef.current = true;
+      lastGridPointRef.current = pt;
       onMouseDown?.(pt.col, pt.row, e);
     }
   };
@@ -192,6 +222,7 @@ export const Canvas = ({
     }
     const pt = getGridPoint(e);
     if (pt) {
+      lastGridPointRef.current = pt;
       onMouseMove?.(pt.col, pt.row, e);
       onGridHover?.(pt.col, pt.row);
     }
@@ -201,9 +232,11 @@ export const Canvas = ({
     if (isPanning.current) {
       return;
     }
+    draggingRef.current = false;
     const pt = getGridPoint(e);
     if (pt) {
-      onMouseUp?.(pt.col, pt.row, e);
+      lastGridPointRef.current = pt;
+      onMouseUp?.(pt.col, pt.row);
     }
   };
 

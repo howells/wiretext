@@ -2,7 +2,7 @@
 
 import { COMPONENT_BY_TYPE } from "@wiretext/engine";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useEditorStore } from "@/store";
 import { arrowTool } from "@/tools/arrow";
@@ -76,8 +76,8 @@ const onMouseDown = (col: number, row: number, e: ReactMouseEvent) => {
   getActiveHandler()?.onMouseDown?.(col, row, e);
 };
 
-const onMouseUp = (col: number, row: number, e: ReactMouseEvent) => {
-  getActiveHandler()?.onMouseUp?.(col, row, e);
+const onMouseUp = (col: number, row: number) => {
+  getActiveHandler()?.onMouseUp?.(col, row);
 };
 
 /**
@@ -93,6 +93,21 @@ export const useCanvasEvents = () => {
   const activeTool = useEditorStore((s) => s.activeTool);
   const pendingComponent = useEditorStore((s) => s.pendingComponent);
   const [hoverCursor, setHoverCursor] = useState<string | null>(null);
+  const prevToolRef = useRef(activeTool);
+
+  useEffect(() => {
+    if (prevToolRef.current !== activeTool) {
+      toolMap[prevToolRef.current]?.onCancel?.();
+      prevToolRef.current = activeTool;
+    }
+  }, [activeTool]);
+
+  useEffect(
+    () => () => {
+      toolMap[prevToolRef.current]?.onCancel?.();
+    },
+    []
+  );
 
   const onMouseMove = (col: number, row: number, e: ReactMouseEvent) => {
     // Detect resize/endpoint handle hover for cursor

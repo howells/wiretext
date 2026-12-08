@@ -3,7 +3,7 @@ import {
   getResizeConstraint,
   hasRectBounds,
 } from "@wiretext/engine";
-import type { WireObject } from "@wiretext/engine";
+import type { GridPoint, ObjectId, WireObject } from "@wiretext/engine";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { computeSnap } from "@/lib/snap";
@@ -28,25 +28,36 @@ export type { ResizeHandle } from "./geometry";
 
 type EditorState = ReturnType<typeof useEditorStore.getState>;
 
-let dragStart: { col: number; row: number } | null = null;
-let dragTarget: string | null = null;
-let resizeHandle: ResizeHandle | null = null;
-let endpointHandle: "start" | "end" | null = null;
-let marqueeActive = false;
-let marqueeShift = false;
-let originalPosition: { col: number; row: number } | null = null;
-let originalEndPosition: { col: number; row: number } | null = null;
-let originalSize: { width: number; height: number } | null = null;
-/** True when the user clicked an already-selected object (without Shift) */
-let deferredDeselect: string | null = null;
-/** True when the mouse moved during a drag (used to decide deferred deselect) */
-let didDrag = false;
-/** Aggregate bounds of the selection at drag start (for snap computation) */
-let dragOriginBounds: BoundingRect | null = null;
-/** Cumulative raw (unsnapped) displacement from drag origin */
-let rawDelta = { col: 0, row: 0 };
-/** Last snapped total displacement actually applied */
-let appliedDelta = { col: 0, row: 0 };
+type DragMode =
+  | { kind: "idle" }
+  | { kind: "marquee"; shift: boolean; start: GridPoint }
+  | {
+      kind: "resize";
+      handle: ResizeHandle;
+      targetId: ObjectId;
+      start: GridPoint;
+      originalPos: GridPoint;
+      originalSize: { height: number; width: number };
+    }
+  | {
+      kind: "endpoint";
+      handle: "start" | "end";
+      targetId: ObjectId;
+      start: GridPoint;
+      originalPos: GridPoint;
+      originalEnd: GridPoint;
+    }
+  | {
+      kind: "move";
+      start: GridPoint;
+      deferredDeselect: ObjectId | null;
+      didDrag: boolean;
+      originBounds: BoundingRect | null;
+      rawDelta: GridPoint;
+      appliedDelta: GridPoint;
+    };
+
+let drag: DragMode = { kind: "idle" };
 
 /** Check if a grid point is over a resize/endpoint handle of any selected object */
 export const getHoveredHandle = (
@@ -58,10 +69,11 @@ export const getHoveredHandle = (
     return null;
   }
   const excluded = getExcludedLayerIds(state.layers);
-  for (const obj of state.objects) {
-    if (!state.selection.has(obj.id) || excluded.has(obj.layerId)) {
-      continue;
-    }
+  const selected = state.objects
+    .filter((obj) => state.selection.has(obj.id) && !excluded.has(obj.layerId))
+    .toSorted((a, b) => b.zIndex - a.zIndex);
+
+  for (const obj of selected) {
     if (hasRectBounds(obj)) {
       const handle = getResizeHandle(col, row, obj);
       if (handle) {
@@ -87,29 +99,36 @@ const tryHandleDrag = (
   state: EditorState
 ): boolean => {
   const excluded = getExcludedLayerIds(state.layers);
-  for (const obj of state.objects) {
-    if (!state.selection.has(obj.id) || excluded.has(obj.layerId)) {
-      continue;
-    }
+  const selected = state.objects
+    .filter((obj) => state.selection.has(obj.id) && !excluded.has(obj.layerId))
+    .toSorted((a, b) => b.zIndex - a.zIndex);
+
+  for (const obj of selected) {
     if (hasRectBounds(obj)) {
       const handle = getResizeHandle(col, row, obj);
       if (handle) {
-        resizeHandle = handle;
-        dragStart = { col, row };
-        dragTarget = obj.id;
-        originalPosition = { ...obj.position };
-        originalSize = { height: obj.height, width: obj.width };
+        drag = {
+          handle,
+          kind: "resize",
+          originalPos: { ...obj.position },
+          originalSize: { height: obj.height, width: obj.width },
+          start: { col, row },
+          targetId: obj.id,
+        };
         return true;
       }
     }
     if (hasLineEnds(obj)) {
       const ep = getEndpointHandle(col, row, obj);
       if (ep) {
-        endpointHandle = ep;
-        dragStart = { col, row };
-        dragTarget = obj.id;
-        originalPosition = { ...obj.position };
-        originalEndPosition = { ...obj.endPosition };
+        drag = {
+          handle: ep,
+          kind: "endpoint",
+          originalEnd: { ...obj.endPosition },
+          originalPos: { ...obj.position },
+          start: { col, row },
+          targetId: obj.id,
+        };
         return true;
       }
     }
@@ -117,7 +136,13 @@ const tryHandleDrag = (
   return false;
 };
 
-const NO_INLINE_EDIT = new Set(["tabs", "navbar", "table", "progress"]);
+const NO_INLINE_EDIT = new Set([
+  "tabs",
+  "navbar",
+  "table",
+  "progress",
+  "skeleton",
+]);
 
 /** Handle double-click editing on text/box/component objects */
 const tryDoubleClickEdit = (hit: WireObject, state: EditorState): boolean => {
@@ -154,54 +179,48 @@ const startMarquee = (
     state.clearSelection();
   }
   state.setEditingLabelId(null);
-  marqueeActive = true;
-  marqueeShift = e.shiftKey;
-  dragStart = { col, row };
-  dragTarget = null;
+  state.setEditingTextId(null);
+  drag = { kind: "marquee", shift: e.shiftKey, start: { col, row } };
   state.setMarquee({ endCol: col, endRow: row, startCol: col, startRow: row });
 };
 
 // --- onMouseMove helpers ---
 
-const handleResizeMove = (col: number, row: number) => {
-  if (!(originalPosition && originalSize && dragStart)) {
-    return;
-  }
-  const handle = resizeHandle;
-  if (handle === null) {
-    return;
-  }
-  const deltaCol = col - dragStart.col;
-  const deltaRow = row - dragStart.row;
+const handleResizeMove = (
+  mode: Extract<DragMode, { kind: "resize" }>,
+  col: number,
+  row: number
+) => {
+  const deltaCol = col - mode.start.col;
+  const deltaRow = row - mode.start.row;
 
-  let newCol = originalPosition.col;
-  let newRow = originalPosition.row;
-  let newW = originalSize.width;
-  let newH = originalSize.height;
+  let newCol = mode.originalPos.col;
+  let newRow = mode.originalPos.row;
+  let newW = mode.originalSize.width;
+  let newH = mode.originalSize.height;
 
   const state = useEditorStore.getState();
-  const obj = state.objects.find((o) => o.id === dragTarget);
+  const obj = state.objects.find((o) => o.id === mode.targetId);
   const { minW, minH } = obj ? getMinSize(obj) : { minH: 3, minW: 3 };
 
-  if (handle.includes("e")) {
-    newW = Math.max(minW, originalSize.width + deltaCol);
+  if (mode.handle.includes("e")) {
+    newW = Math.max(minW, mode.originalSize.width + deltaCol);
   }
-  if (handle.includes("w")) {
-    newW = Math.max(minW, originalSize.width - deltaCol);
-    newCol = originalPosition.col + (originalSize.width - newW);
+  if (mode.handle.includes("w")) {
+    newW = Math.max(minW, mode.originalSize.width - deltaCol);
+    newCol = mode.originalPos.col + (mode.originalSize.width - newW);
   }
-  if (handle.includes("s")) {
-    newH = Math.max(minH, originalSize.height + deltaRow);
+  if (mode.handle.includes("s")) {
+    newH = Math.max(minH, mode.originalSize.height + deltaRow);
   }
-  if (handle.includes("n")) {
-    newH = Math.max(minH, originalSize.height - deltaRow);
-    newRow = originalPosition.row + (originalSize.height - newH);
+  if (mode.handle.includes("n")) {
+    newH = Math.max(minH, mode.originalSize.height - deltaRow);
+    newRow = mode.originalPos.row + (mode.originalSize.height - newH);
   }
   if (obj && hasRectBounds(obj)) {
-    // Fixed-height components keep their original height
     if (getResizeConstraint(obj) === "horizontal") {
-      newH = originalSize.height;
-      newRow = originalPosition.row;
+      newH = mode.originalSize.height;
+      newRow = mode.originalPos.row;
     }
     state.setDraft({
       ...obj,
@@ -212,49 +231,53 @@ const handleResizeMove = (col: number, row: number) => {
   }
 };
 
-const handleEndpointMove = (col: number, row: number) => {
-  if (!(originalPosition && originalEndPosition && dragStart)) {
-    return;
-  }
-  const deltaCol = col - dragStart.col;
-  const deltaRow = row - dragStart.row;
+const handleEndpointMove = (
+  mode: Extract<DragMode, { kind: "endpoint" }>,
+  col: number,
+  row: number
+) => {
+  const deltaCol = col - mode.start.col;
+  const deltaRow = row - mode.start.row;
   const state = useEditorStore.getState();
-  const obj = state.objects.find((o) => o.id === dragTarget);
+  const obj = state.objects.find((o) => o.id === mode.targetId);
   if (!(obj && hasLineEnds(obj))) {
     return;
   }
   const newPos =
-    endpointHandle === "start"
+    mode.handle === "start"
       ? {
-          col: originalPosition.col + deltaCol,
-          row: originalPosition.row + deltaRow,
+          col: mode.originalPos.col + deltaCol,
+          row: mode.originalPos.row + deltaRow,
         }
       : obj.position;
   const newEnd =
-    endpointHandle === "end"
+    mode.handle === "end"
       ? {
-          col: originalEndPosition.col + deltaCol,
-          row: originalEndPosition.row + deltaRow,
+          col: mode.originalEnd.col + deltaCol,
+          row: mode.originalEnd.row + deltaRow,
         }
       : obj.endPosition;
   state.setDraft({ ...obj, endPosition: newEnd, position: newPos });
 };
 
 /** Resolve the snapped total displacement and update guide lines. */
-const applyDragSnap = (state: EditorState): { col: number; row: number } => {
-  if (!(state.snapEnabled && dragOriginBounds)) {
+const applyDragSnap = (
+  state: EditorState,
+  originBounds: BoundingRect | null,
+  rawDelta: GridPoint
+): GridPoint => {
+  if (!(state.snapEnabled && originBounds)) {
     state.setSnapGuides({ cols: [], rows: [] });
     return { col: rawDelta.col, row: rawDelta.row };
   }
 
   const proposedBounds: BoundingRect = {
-    col: dragOriginBounds.col + rawDelta.col,
-    height: dragOriginBounds.height,
-    row: dragOriginBounds.row + rawDelta.row,
-    width: dragOriginBounds.width,
+    col: originBounds.col + rawDelta.col,
+    height: originBounds.height,
+    row: originBounds.row + rawDelta.row,
+    width: originBounds.width,
   };
 
-  // Collect snap targets: all non-selected, non-connector, visible+unlocked objects
   const excluded = getExcludedLayerIds(state.layers);
   const otherBounds: BoundingRect[] = [];
   for (const obj of state.objects) {
@@ -319,7 +342,7 @@ const expandHitsToGroups = (
   return ids;
 };
 
-const finalizeMarquee = () => {
+const finalizeMarquee = (mode: Extract<DragMode, { kind: "marquee" }>) => {
   const state = useEditorStore.getState();
   const m = state.marquee;
   if (m) {
@@ -342,7 +365,7 @@ const finalizeMarquee = () => {
           )
       );
       const ids = expandHitsToGroups(hits, state.objects, excluded);
-      if (marqueeShift) {
+      if (mode.shift) {
         for (const id of state.selection) {
           ids.add(id);
         }
@@ -351,64 +374,39 @@ const finalizeMarquee = () => {
     }
   }
   state.setMarquee(null);
-  marqueeActive = false;
-  marqueeShift = false;
-  dragStart = null;
 };
 
-const finalizeResize = () => {
+const finalizeResize = (targetId: ObjectId) => {
   const state = useEditorStore.getState();
   const { draft } = state;
-  if (
-    !(draft && hasRectBounds(draft) && dragTarget !== null && dragTarget !== "")
-  ) {
+  if (!(draft && hasRectBounds(draft))) {
     return;
   }
   state.setDraft(null);
-  state.resizeObject(dragTarget, draft.width, draft.height);
-  const obj = state.objects.find((o) => o.id === dragTarget);
-  if (
-    obj &&
-    (obj.position.col !== draft.position.col ||
-      obj.position.row !== draft.position.row)
-  ) {
-    state.moveObject(
-      dragTarget,
-      draft.position.col - obj.position.col,
-      draft.position.row - obj.position.row
-    );
-  }
+  state.setRectBounds(
+    targetId,
+    draft.position.col,
+    draft.position.row,
+    draft.width,
+    draft.height
+  );
 };
 
-const finalizeEndpoint = () => {
+const finalizeEndpoint = (targetId: ObjectId) => {
   const state = useEditorStore.getState();
   const { draft } = state;
-  if (
-    !(draft && hasLineEnds(draft) && dragTarget !== null && dragTarget !== "")
-  ) {
+  if (!(draft && hasLineEnds(draft))) {
     return;
   }
   state.setDraft(null);
-  state.updateObject(dragTarget, {
+  state.updateObject(targetId, {
     endPosition: draft.endPosition,
     position: draft.position,
   });
 };
 
 const resetDragState = () => {
-  dragStart = null;
-  dragTarget = null;
-  resizeHandle = null;
-  endpointHandle = null;
-  originalPosition = null;
-  originalEndPosition = null;
-  originalSize = null;
-  deferredDeselect = null;
-  didDrag = false;
-  // Snap cleanup
-  dragOriginBounds = null;
-  rawDelta = { col: 0, row: 0 };
-  appliedDelta = { col: 0, row: 0 };
+  drag = { kind: "idle" };
   useEditorStore.getState().setSnapGuides({ cols: [], rows: [] });
 };
 
@@ -417,6 +415,21 @@ const resetDragState = () => {
 export const selectTool: ToolHandler = {
   cursor: "default",
   name: "select",
+  onCancel() {
+    if (drag.kind === "idle") {
+      return;
+    }
+    const state = useEditorStore.getState();
+    if (drag.kind === "marquee") {
+      state.setMarquee(null);
+    } else if (drag.kind === "resize" || drag.kind === "endpoint") {
+      state.setDraft(null);
+    } else if (drag.kind === "move" && drag.didDrag) {
+      // Revert the transient drag using the single snapshot recorded at drag start
+      state.undo();
+    }
+    resetDragState();
+  },
   onMouseDown(col, row, e) {
     const state = useEditorStore.getState();
 
@@ -436,114 +449,123 @@ export const selectTool: ToolHandler = {
     }
 
     const alreadySelected = state.selection.has(hit.id);
+    let deferredDeselect: ObjectId | null = null;
 
     if (e.shiftKey) {
-      // Shift+click always toggles immediately
       state.selectObject(hit.id, true);
     } else if (alreadySelected) {
-      // Clicking an already-selected object: preserve multi-selection for drag.
-      // If the user doesn't drag, we'll narrow to this object on mouseUp.
       deferredDeselect = hit.id;
     } else {
-      // Clicking an unselected object: select it (replacing selection)
       state.selectObject(hit.id);
     }
 
     // Alt+click: duplicate selection in-place, then drag the clones
     if (e.altKey && !e.shiftKey) {
-      const freshState = useEditorStore.getState();
-      freshState.duplicateSelection(0, 0);
+      useEditorStore.getState().duplicateSelection(0, 0);
       deferredDeselect = null;
     }
 
     state.setEditingLabelId(null);
-    didDrag = false;
-    dragStart = { col, row };
-    dragTarget = hit.id;
-    resizeHandle = null;
 
-    // Capture selection bounds for snap
     const snapState = useEditorStore.getState();
     const selObjects = snapState.objects.filter(
       (o) => snapState.selection.has(o.id) && o.type !== "connector"
     );
-    dragOriginBounds =
-      selObjects.length > 0 ? getSelectionBounds(selObjects) : null;
-    rawDelta = { col: 0, row: 0 };
-    appliedDelta = { col: 0, row: 0 };
+
+    drag = {
+      appliedDelta: { col: 0, row: 0 },
+      deferredDeselect,
+      didDrag: false,
+      kind: "move",
+      originBounds:
+        selObjects.length > 0 ? getSelectionBounds(selObjects) : null,
+      rawDelta: { col: 0, row: 0 },
+      start: { col, row },
+    };
   },
   onMouseMove(col, row) {
-    if (!dragStart) {
+    if (drag.kind === "idle") {
       return;
     }
 
-    if (marqueeActive) {
+    if (drag.kind === "marquee") {
       useEditorStore.getState().setMarquee({
         endCol: col,
         endRow: row,
-        startCol: dragStart.col,
-        startRow: dragStart.row,
+        startCol: drag.start.col,
+        startRow: drag.start.row,
       });
       return;
     }
 
-    if (dragTarget === null || dragTarget === "") {
+    if (drag.kind === "resize") {
+      handleResizeMove(drag, col, row);
       return;
     }
 
-    if (resizeHandle !== null && originalPosition && originalSize) {
-      handleResizeMove(col, row);
+    if (drag.kind === "endpoint") {
+      handleEndpointMove(drag, col, row);
       return;
     }
 
-    if (endpointHandle && originalPosition && originalEndPosition) {
-      handleEndpointMove(col, row);
-      return;
-    }
-
-    const deltaCol = col - dragStart.col;
-    const deltaRow = row - dragStart.row;
+    const deltaCol = col - drag.start.col;
+    const deltaRow = row - drag.start.row;
     if (deltaCol === 0 && deltaRow === 0) {
       return;
     }
 
-    didDrag = true;
-    deferredDeselect = null;
-    dragStart = { col, row };
-
-    // Accumulate raw (unsnapped) displacement
-    rawDelta = { col: rawDelta.col + deltaCol, row: rawDelta.row + deltaRow };
-
     const state = useEditorStore.getState();
-    const snappedTotal = applyDragSnap(state);
+    // Record a single pre-drag undo snapshot on the first grid-cell movement
+    if (!drag.didDrag) {
+      state.snapshotHistory();
+    }
 
-    // Compute incremental move from what was already applied
-    const moveCol = snappedTotal.col - appliedDelta.col;
-    const moveRow = snappedTotal.row - appliedDelta.row;
-    appliedDelta = snappedTotal;
+    const nextRawDelta = {
+      col: drag.rawDelta.col + deltaCol,
+      row: drag.rawDelta.row + deltaRow,
+    };
+    const snappedTotal = applyDragSnap(state, drag.originBounds, nextRawDelta);
+    const moveCol = snappedTotal.col - drag.appliedDelta.col;
+    const moveRow = snappedTotal.row - drag.appliedDelta.row;
+
+    drag = {
+      ...drag,
+      appliedDelta: snappedTotal,
+      deferredDeselect: null,
+      didDrag: true,
+      rawDelta: nextRawDelta,
+      start: { col, row },
+    };
 
     if (moveCol !== 0 || moveRow !== 0) {
-      state.moveSelection(moveCol, moveRow);
+      state.moveSelection(moveCol, moveRow, false);
     }
   },
-  onMouseUp(_col, _row) {
-    if (marqueeActive && dragStart) {
-      finalizeMarquee();
+  onMouseUp() {
+    if (drag.kind === "idle") {
       return;
     }
 
-    if (resizeHandle !== null) {
-      finalizeResize();
+    if (drag.kind === "marquee") {
+      finalizeMarquee(drag);
+      resetDragState();
+      return;
     }
 
-    if (endpointHandle !== null) {
-      finalizeEndpoint();
+    if (drag.kind === "resize") {
+      finalizeResize(drag.targetId);
+      resetDragState();
+      return;
     }
 
-    // Deferred deselect: clicked an already-selected object without dragging,
-    // so now narrow the selection down to just that object.
-    if (deferredDeselect !== null && deferredDeselect !== "" && !didDrag) {
-      useEditorStore.getState().selectObject(deferredDeselect);
+    if (drag.kind === "endpoint") {
+      finalizeEndpoint(drag.targetId);
+      resetDragState();
+      return;
+    }
+
+    if (drag.deferredDeselect !== null && !drag.didDrag) {
+      useEditorStore.getState().selectObject(drag.deferredDeselect);
     }
 
     resetDragState();

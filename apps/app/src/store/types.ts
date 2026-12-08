@@ -82,10 +82,18 @@ export interface EditorActions {
 
   // Grouping
   groupSelection: () => void;
-  loadDocument: (objects: WireObject[], layers: Layer[]) => void;
+  loadDocument: (
+    objects: WireObject[],
+    layers: Layer[],
+    resetHistory?: boolean
+  ) => void;
   moveObject: (id: ObjectId, deltaCol: number, deltaRow: number) => void;
   moveObjectsToLayer: (objectIds: ObjectId[], layerId: LayerId) => void;
-  moveSelection: (deltaCol: number, deltaRow: number) => void;
+  moveSelection: (
+    deltaCol: number,
+    deltaRow: number,
+    recordHistory?: boolean
+  ) => void;
   panViewport: (deltaX: number, deltaY: number) => void;
   pasteClipboard: () => void;
   redo: () => void;
@@ -114,8 +122,16 @@ export interface EditorActions {
     } | null
   ) => void;
   setPendingComponent: (type: ComponentType | null) => void;
+  setRectBounds: (
+    id: ObjectId,
+    col: number,
+    row: number,
+    width: number,
+    height: number
+  ) => void;
   setSelection: (ids: Set<ObjectId>) => void;
   setSnapGuides: (guides: { cols: number[]; rows: number[] }) => void;
+  snapshotHistory: () => void;
   toggleLayerLock: (id: LayerId) => void;
   toggleLayerVisibility: (id: LayerId) => void;
   toggleSidebar: () => void;

@@ -7,6 +7,7 @@ import {
   getMaxZIndex,
   pushHistory,
   remapGroupIds,
+  removeObjectsAndOrphanedGroups,
 } from "./helpers";
 import type { EditorActions, EditorGet, EditorSet } from "./types";
 
@@ -36,7 +37,7 @@ const raiseAboveLayer = (
   objects: WireObject[],
   layerObjects: WireObject[]
 ): WireObject[] => {
-  let nextZ = getMaxZIndex(layerObjects) + 1;
+  let nextZ = getMaxZIndex(layerObjects);
   return objects.map((obj) => {
     nextZ += 1;
     return { ...obj, zIndex: nextZ };
@@ -73,7 +74,7 @@ export const createClipboardActions = (
       return {
         ...pushHistory(state),
         clipboard: copied,
-        objects: state.objects.filter((obj) => !idsToDelete.has(obj.id)),
+        objects: removeObjectsAndOrphanedGroups(state.objects, idsToDelete),
         selection: new Set<ObjectId>(),
       };
     });

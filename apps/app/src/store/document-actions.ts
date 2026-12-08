@@ -10,6 +10,7 @@ import {
   expandWithConnectors,
   mergePatch,
   pushHistory,
+  removeObjectsAndOrphanedGroups,
   translateObject,
 } from "./helpers";
 import type { EditorActions, EditorGet, EditorSet } from "./types";
@@ -23,6 +24,8 @@ type ObjectActions = Pick<
   | "moveObject"
   | "moveSelection"
   | "resizeObject"
+  | "setRectBounds"
+  | "snapshotHistory"
 >;
 
 type DocumentActions = Pick<
@@ -48,10 +51,13 @@ export const createObjectActions = (
 
   deleteObject: (id) => {
     set((state) => {
+      if (!state.objects.some((obj) => obj.id === id)) {
+        return state;
+      }
       const idsToDelete = expandWithConnectors(new Set([id]), state.objects);
       return {
         ...pushHistory(state),
-        objects: state.objects.filter((obj) => !idsToDelete.has(obj.id)),
+        objects: removeObjectsAndOrphanedGroups(state.objects, idsToDelete),
         selection: produce(state.selection, (draft) => {
           for (const deleteId of idsToDelete) {
             draft.delete(deleteId);
@@ -68,33 +74,18 @@ export const createObjectActions = (
     }
     set((state) => {
       const idsToDelete = expandWithConnectors(state.selection, state.objects);
-      const remaining = state.objects.filter((obj) => !idsToDelete.has(obj.id));
-      // Clean up orphaned groups (groups with <2 members)
-      const groupCounts = new Map<string, number>();
-      for (const obj of remaining) {
-        if (obj.groupId !== undefined && obj.groupId !== "") {
-          groupCounts.set(obj.groupId, (groupCounts.get(obj.groupId) ?? 0) + 1);
-        }
-      }
-      const cleaned = remaining.map((obj) => {
-        if (
-          obj.groupId !== undefined &&
-          obj.groupId !== "" &&
-          (groupCounts.get(obj.groupId) ?? 0) < 2
-        ) {
-          return clearGroupId(obj);
-        }
-        return obj;
-      });
       return {
         ...pushHistory(state),
-        objects: cleaned,
+        objects: removeObjectsAndOrphanedGroups(state.objects, idsToDelete),
         selection: new Set<ObjectId>(),
       };
     });
   },
 
   moveObject: (id, deltaCol, deltaRow) => {
+    if (deltaCol === 0 && deltaRow === 0) {
+      return;
+    }
     set((state) => ({
       ...pushHistory(state),
       objects: state.objects.map((obj) =>
@@ -103,13 +94,13 @@ export const createObjectActions = (
     }));
   },
 
-  moveSelection: (deltaCol, deltaRow) => {
+  moveSelection: (deltaCol, deltaRow, recordHistory = true) => {
     const { selection } = get();
-    if (selection.size === 0) {
+    if (selection.size === 0 || (deltaCol === 0 && deltaRow === 0)) {
       return;
     }
     set((state) => ({
-      ...pushHistory(state),
+      ...(recordHistory ? pushHistory(state) : {}),
       objects: state.objects.map((obj) =>
         state.selection.has(obj.id)
           ? translateObject(obj, deltaCol, deltaRow)
@@ -135,6 +126,30 @@ export const createObjectActions = (
         };
       }),
     }));
+  },
+
+  setRectBounds: (id, col, row, newWidth, newHeight) => {
+    set((state) => ({
+      ...pushHistory(state),
+      objects: state.objects.map((obj) => {
+        if (obj.id !== id || !hasRectBounds(obj)) {
+          return obj;
+        }
+        const isBorderless =
+          obj.type === "component" &&
+          BORDERLESS_COMPONENTS.has(obj.componentType);
+        return {
+          ...obj,
+          height: Math.max(isBorderless ? 1 : 3, newHeight),
+          position: { col, row },
+          width: Math.max(isBorderless ? 1 : 3, newWidth),
+        };
+      }),
+    }));
+  },
+
+  snapshotHistory: () => {
+    set((state) => pushHistory(state));
   },
 
   updateObject: (id, patch) => {
@@ -183,9 +198,9 @@ export const createDocumentActions = (
     }));
   },
 
-  loadDocument: (objects, layers) => {
+  loadDocument: (objects, layers, resetHistory = true) => {
     set((state) => ({
-      ...pushHistory(state),
+      ...(resetHistory ? { future: [], past: [] } : pushHistory(state)),
       activeLayerId: layers[0]?.id ?? state.activeLayerId,
       draft: null,
       editingLabelId: null,
