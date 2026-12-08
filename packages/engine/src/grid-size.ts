@@ -2,7 +2,7 @@ import { getObjectBounds } from "./bounds";
 import type { GridSize, WireObject } from "./types";
 
 const DEFAULT_PADDING = 20;
-const MAX_GRID_DIMENSION = 2000;
+export const MAX_GRID_DIMENSION = 2000;
 
 /**
  * Compute the effective grid size needed to contain all objects plus padding.

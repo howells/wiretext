@@ -2,6 +2,7 @@ import { nanoid } from "nanoid";
 
 import { getObjectBounds } from "./bounds";
 import { COMPONENT_BY_TYPE } from "./components";
+import { MAX_GRID_DIMENSION } from "./grid-size";
 import { getComponentMinWidth } from "./min-width";
 import type {
   AlertType,
@@ -246,7 +247,7 @@ export const computeRenderGridSize = (
   }
 
   return {
-    cols: Math.max(maxCol + padding, 1),
-    rows: Math.max(maxRow + padding, 1),
+    cols: Math.min(Math.max(maxCol + padding, 1), MAX_GRID_DIMENSION),
+    rows: Math.min(Math.max(maxRow + padding, 1), MAX_GRID_DIMENSION),
   };
 };

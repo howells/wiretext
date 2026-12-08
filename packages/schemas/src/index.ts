@@ -1,9 +1,21 @@
-import { validateContentWidth } from "@wiretext/engine";
+import { MAX_GRID_DIMENSION, validateContentWidth } from "@wiretext/engine";
 import { z } from "zod";
 
+const MAX_RATING_VALUE = 200;
+
 export const gridPointSchema = z.object({
-  col: z.number().int().min(0).describe("Column position (0-based, integer)"),
-  row: z.number().int().min(0).describe("Row position (0-based, integer)"),
+  col: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_GRID_DIMENSION)
+    .describe("Column position (0-based, integer)"),
+  row: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_GRID_DIMENSION)
+    .describe("Row position (0-based, integer)"),
 });
 
 export const borderStyleSchema = z
@@ -76,6 +88,7 @@ export const boxSchema = z.object({
     .number()
     .int()
     .min(3)
+    .max(MAX_GRID_DIMENSION)
     .optional()
     .describe(
       "Height in cells including borders (default: 5). Interior = height - 2."
@@ -91,6 +104,7 @@ export const boxSchema = z.object({
     .number()
     .int()
     .min(3)
+    .max(MAX_GRID_DIMENSION)
     .optional()
     .describe(
       "Width in cells including borders (default: 10). Interior = width - 2."
@@ -212,6 +226,7 @@ export const componentSchema = z.object({
     .number()
     .int()
     .min(1)
+    .max(MAX_GRID_DIMENSION)
     .optional()
     .describe(
       "Height including borders. Bordered components need height>=3. Borderless components (divider, toggle, breadcrumb, stepper, rating, skeleton) can be height=1. Card/modal need height>=6. Browser/table need height>=5."
@@ -249,6 +264,7 @@ export const componentSchema = z.object({
     .number()
     .int()
     .min(1)
+    .max(MAX_RATING_VALUE)
     .optional()
     .describe(
       "Maximum value for rating component (total number of stars). Default: 5."
@@ -293,6 +309,7 @@ export const componentSchema = z.object({
     .number()
     .int()
     .min(3)
+    .max(MAX_GRID_DIMENSION)
     .optional()
     .describe(
       "Width including borders; the engine clamps to a per-type minimum. Labeled components need about label-length + padding — button/input/image +4, select +5, toggle/alert +6, checkbox/radio +8, card/modal +4, browser +12 (input adds 2 more with an icon) — with a small floor when unlabeled. Content components (table, tabs, navbar, breadcrumb, list, stepper, rating) size to their items. icon=1, progress=3, skeleton=1."
@@ -373,8 +390,8 @@ export const validatedObjectsSchema = z
     }
   });
 
-const STORED_COORD_LIMIT = 2000;
-const STORED_DIM_LIMIT = 2000;
+const STORED_COORD_LIMIT = MAX_GRID_DIMENSION;
+const STORED_DIM_LIMIT = MAX_GRID_DIMENSION;
 const MAX_STORED_OBJECTS = 500;
 const MAX_STORED_LAYERS = 50;
 

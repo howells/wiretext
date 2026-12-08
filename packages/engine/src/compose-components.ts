@@ -464,7 +464,7 @@ const stampComponentStepper: ComponentStamper = (grid, obj, col, row) => {
 
 const stampComponentRating: ComponentStamper = (grid, obj, col, row) => {
   const value = Math.max(0, obj.value ?? 0);
-  const max = Math.max(1, obj.maxValue ?? 5);
+  const max = Math.min(Math.max(1, obj.maxValue ?? 5), Math.max(0, obj.width));
   let text = "";
   for (let i = 0; i < max; i += 1) {
     text += i < value ? "●" : "○";

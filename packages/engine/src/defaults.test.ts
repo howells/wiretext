@@ -417,5 +417,20 @@ describe("computeRenderGridSize", () => {
       expect(size.cols).toBe(10);
       expect(size.rows).toBe(5);
     });
+
+    it("should cap dimensions at MAX_GRID_DIMENSION for far-flung coordinates", () => {
+      const box: WireObject = {
+        borderStyle: "single",
+        height: 5,
+        id: "b1",
+        layerId: "l1",
+        position: { col: 1_000_000, row: 500_000 },
+        type: "box",
+        width: 10,
+        zIndex: 0,
+      };
+      const size = computeRenderGridSize([box]);
+      expect(size).toEqual({ cols: 2000, rows: 2000 });
+    });
   });
 });

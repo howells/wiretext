@@ -50,7 +50,7 @@ export type {
 } from "./defaults";
 export { computeRenderGridSize, fillDefaults } from "./defaults";
 // Grid size
-export { getEffectiveGridSize } from "./grid-size";
+export { getEffectiveGridSize, MAX_GRID_DIMENSION } from "./grid-size";
 // Icons
 export { ICON_CATEGORIES, WIRE_ICONS } from "./icons";
 // Layers

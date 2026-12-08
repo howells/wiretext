@@ -329,4 +329,22 @@ describe("compose", () => {
     const lines = result.split("\n");
     expect(must(lines[0]).length).toBeLessThanOrEqual(10);
   });
+
+  it("rating bounds dot generation to obj.width even for huge maxValue", () => {
+    const rating: ComponentObject = {
+      borderStyle: "single",
+      componentType: "rating",
+      height: 1,
+      id: "r1",
+      layerId: "layer-1",
+      maxValue: 100_000_000,
+      position: { col: 0, row: 0 },
+      type: "component",
+      value: 3,
+      width: 5,
+      zIndex: 0,
+    };
+    const result = gridToString(compose([rating], { cols: 10, rows: 3 }));
+    expect(result).toContain("●●●○○");
+  });
 });
