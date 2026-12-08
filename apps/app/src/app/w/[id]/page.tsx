@@ -1,10 +1,10 @@
-import { decodeDocument } from "@wiretext/engine";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EditorShell } from "@/components/editor/editor-shell";
 import { redis } from "@/lib/redis";
+import { isValidShortId, parseValidDocument } from "@/lib/share-validation";
 
 export const runtime = "edge";
 
@@ -59,17 +59,25 @@ export default async function ShortUrlPage({
   }
 
   const { id } = await params;
+  if (!isValidShortId(id)) {
+    notFound();
+  }
 
   // Reads try the `doc:` prefixed key first, then fall back to the bare id.
   // Links minted before the prefix was introduced stored the document under the
   // bare id, so the fallback keeps those old `/w/:id` links working.
-  const data =
-    (await redis.get<string>(`doc:${id}`)) ?? (await redis.get<string>(id));
+  let data: string | null;
+  try {
+    data =
+      (await redis.get<string>(`doc:${id}`)) ?? (await redis.get<string>(id));
+  } catch {
+    return <SharingUnavailable />;
+  }
   if (data === null || data === "") {
     notFound();
   }
 
-  const doc = decodeDocument(data);
+  const doc = parseValidDocument(data);
   if (!doc) {
     notFound();
   }

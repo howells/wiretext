@@ -372,3 +372,111 @@ export const validatedObjectsSchema = z
       }
     }
   });
+
+const STORED_COORD_LIMIT = 2000;
+const STORED_DIM_LIMIT = 2000;
+const MAX_STORED_OBJECTS = 500;
+const MAX_STORED_LAYERS = 50;
+
+const storedPointSchema = z.object({
+  col: z.number().int().min(-STORED_COORD_LIMIT).max(STORED_COORD_LIMIT),
+  row: z.number().int().min(-STORED_COORD_LIMIT).max(STORED_COORD_LIMIT),
+});
+
+const storedBaseFields = {
+  annotation: z.string().optional(),
+  groupId: z.string().optional(),
+  id: z.string().min(1),
+  layerId: z.string().optional(),
+  name: z.string().optional(),
+  position: storedPointSchema,
+  zIndex: z.number().int().optional(),
+};
+
+const storedDimSchema = z.number().int().min(1).max(STORED_DIM_LIMIT);
+
+const storedWireObjectSchema = z.discriminatedUnion("type", [
+  z.object({
+    ...storedBaseFields,
+    borderStyle: borderStyleSchema,
+    fill: fillStyleSchema,
+    height: storedDimSchema,
+    label: z.string().optional(),
+    type: z.literal("box"),
+    width: storedDimSchema,
+  }),
+  z.object({
+    ...storedBaseFields,
+    content: z.string(),
+    type: z.literal("text"),
+  }),
+  z.object({
+    ...storedBaseFields,
+    endPosition: storedPointSchema,
+    type: z.literal("line"),
+  }),
+  z.object({
+    ...storedBaseFields,
+    endHead: z.boolean().optional(),
+    endPosition: storedPointSchema,
+    startHead: z.boolean().optional(),
+    type: z.literal("arrow"),
+  }),
+  z.object({
+    ...storedBaseFields,
+    endHead: z.boolean().optional(),
+    fromId: z.string().min(1),
+    fromSide: connectorSideSchema.optional(),
+    label: z.string().optional(),
+    startHead: z.boolean().optional(),
+    toId: z.string().min(1),
+    toSide: connectorSideSchema.optional(),
+    type: z.literal("connector"),
+  }),
+  z.object({
+    ...storedBaseFields,
+    activeStep: z.number().int().min(0).optional(),
+    alertType: alertTypeSchema.optional(),
+    align: z.enum(["center", "left"]).optional(),
+    body: z.string().optional(),
+    borderStyle: borderStyleSchema,
+    checked: z.boolean().optional(),
+    columns: z.array(z.string()).optional(),
+    componentType: componentTypeSchema,
+    fill: fillStyleSchema,
+    filterable: z.boolean().optional(),
+    height: storedDimSchema,
+    icon: z.string().optional(),
+    iconPosition: z.enum(["left", "right"]).optional(),
+    items: z.array(z.string()).optional(),
+    label: z.string().optional(),
+    listStyle: listStyleSchema.optional(),
+    maxValue: z.number().int().min(1).max(200).optional(),
+    navItems: z.array(z.string()).optional(),
+    progress: z.number().min(0).max(100).optional(),
+    rows: z.array(z.array(z.string())).optional(),
+    separator: z.string().optional(),
+    tabs: z.array(z.string()).optional(),
+    type: z.literal("component"),
+    value: z.number().min(0).optional(),
+    width: storedDimSchema,
+  }),
+]);
+
+const storedLayerSchema = z.object({
+  id: z.string().min(1),
+  locked: z.boolean().optional(),
+  name: z.string(),
+  visible: z.boolean().optional(),
+});
+
+/**
+ * Full structural validation for persisted/shared V2 documents. Used by the
+ * hosted share API and `/w/[id]` loader so malformed objects cannot be stored
+ * or crash the editor on load.
+ */
+export const storedDocumentSchema = z.object({
+  layers: z.array(storedLayerSchema).max(MAX_STORED_LAYERS),
+  objects: z.array(storedWireObjectSchema).max(MAX_STORED_OBJECTS),
+  version: z.literal(2),
+});

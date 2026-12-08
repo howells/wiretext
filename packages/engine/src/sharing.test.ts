@@ -213,5 +213,33 @@ describe("encodeDocument / decodeDocument", () => {
       const result = decodeDocument(hash);
       expect(result).toBeNull();
     });
+
+    it("should return null for a V2 payload whose objects or layers are not arrays of records", () => {
+      for (const bad of [
+        { layers: [], objects: "not-an-array", version: 2 },
+        { layers: "not-an-array", objects: [], version: 2 },
+        { layers: [], objects: [null], version: 2 },
+        { layers: [[]], objects: [], version: 2 },
+      ]) {
+        const hash = compressToEncodedURIComponent(JSON.stringify(bad));
+        expect(decodeDocument(hash)).toBeNull();
+      }
+    });
+
+    it("should return null for a V1 array containing non-object elements", () => {
+      const hash = compressToEncodedURIComponent(JSON.stringify([null, 1]));
+      expect(decodeDocument(hash)).toBeNull();
+    });
+
+    it("should return null when decompressed JSON exceeds the size cap", () => {
+      const bomb = compressToEncodedURIComponent(
+        JSON.stringify({
+          layers: [],
+          objects: [{ content: "a".repeat(1_000_001) }],
+          version: 2,
+        })
+      );
+      expect(decodeDocument(bomb)).toBeNull();
+    });
   });
 });

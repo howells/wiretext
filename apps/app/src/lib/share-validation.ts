@@ -1,58 +1,42 @@
+import type { DecodedDocument } from "@wiretext/engine";
 import { decodeDocument } from "@wiretext/engine";
+import { storedDocumentSchema } from "@wiretext/schemas";
 
-// Structural limits enforced on shared documents beyond what decodeDocument
-// checks. Documents exceeding these are rejected before storage.
-const MAX_OBJECTS = 500;
-const MAX_LAYERS = 50;
+const SHORT_ID_RE = /^[A-Za-z0-9_-]{8,21}$/u;
 
-const VALID_OBJECT_TYPES = new Set([
-  "box",
-  "text",
-  "line",
-  "arrow",
-  "connector",
-  "component",
-]);
+/** Validate a `/w/:id` slug before it is used as a Redis lookup key. */
+export const isValidShortId = (id: string): boolean => SHORT_ID_RE.test(id);
 
-const isObjectLike = (value: unknown): boolean =>
-  value !== null && typeof value === "object";
+/**
+ * Derive the public origin for a share URL from the request URL itself rather
+ * than spoofable `Origin`, `Host`, or `X-Forwarded-Proto` headers.
+ */
+export const resolveShareOrigin = (reqUrl: string): string => {
+  try {
+    const parsed = new URL(reqUrl);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall through to canonical host when reqUrl is unparseable.
+  }
+  return "https://wiretext.app";
+};
 
-/** Structural validation beyond what decodeDocument checks */
-export const isValidDocument = (data: string): boolean => {
+/**
+ * Decode and structurally validate a shared document payload. Returns the
+ * decoded document when valid, or null on any decompression, size, or schema
+ * violation.
+ */
+export const parseValidDocument = (data: string): DecodedDocument | null => {
   const doc = decodeDocument(data);
   if (!doc) {
-    return false;
+    return null;
   }
-  if (!(Array.isArray(doc.objects) && Array.isArray(doc.layers))) {
-    return false;
-  }
-  if (doc.objects.length > MAX_OBJECTS) {
-    return false;
-  }
-  if (doc.layers.length > MAX_LAYERS) {
-    return false;
-  }
-
-  for (const obj of doc.objects) {
-    if (!isObjectLike(obj)) {
-      return false;
-    }
-    if (!VALID_OBJECT_TYPES.has(obj.type)) {
-      return false;
-    }
-    if (typeof obj.id !== "string") {
-      return false;
-    }
-  }
-
-  for (const layer of doc.layers) {
-    if (!isObjectLike(layer)) {
-      return false;
-    }
-    if (typeof layer.id !== "string" || typeof layer.name !== "string") {
-      return false;
-    }
-  }
-
-  return true;
+  const result = storedDocumentSchema.safeParse(doc);
+  return result.success ? doc : null;
 };
+
+/** Structural validation beyond what decodeDocument checks. */
+export const isValidDocument = (data: string): boolean =>
+  parseValidDocument(data) !== null;

@@ -47,6 +47,9 @@ importers:
       '@wiretext/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@wiretext/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
       immer:
         specifier: ^11.1.11
         version: 11.1.11
@@ -7336,7 +7339,7 @@ snapshots:
       esbuild: 0.27.3
       fdir: 6.5.0(picomatch@4.0.3)
       picomatch: 4.0.3
-      postcss: 8.5.16
+      postcss: 8.5.23
       rollup: 4.58.0
       tinyglobby: 0.2.15
     optionalDependencies:

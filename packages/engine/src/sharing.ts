@@ -40,32 +40,39 @@ const migrateV1 = (objects: WireObject[]): DocumentV2 => {
   return { layers: [layer], objects: migrated, version: 2 };
 };
 
+const MAX_DECOMPRESSED_BYTES = 1_000_000;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isRecordArray = (value: unknown): value is Record<string, unknown>[] =>
+  Array.isArray(value) && value.every(isRecord);
 
 const isDocumentV2 = (value: unknown): value is DocumentV2 =>
-  isRecord(value) && value.version === 2;
+  isRecord(value) &&
+  value.version === 2 &&
+  isRecordArray(value.objects) &&
+  isRecordArray(value.layers);
 
 /**
- * Trust boundary for legacy V1 payloads: a bare array of wire objects.
- * The element shape is trusted rather than exhaustively validated, matching
- * the original raw-array format.
+ * Trust boundary for legacy V1 payloads: a bare array of wire object records.
+ * The full per-variant schema is checked by callers that accept untrusted input.
  */
 const isLegacyObjectArray = (value: unknown): value is WireObject[] =>
-  Array.isArray(value);
+  isRecordArray(value);
 
 /**
  * Decode a shared hash back into a document, or null on any malformed input.
  *
- * This is the trust boundary for untrusted URLs: decompression failures, bad
- * JSON, and unrecognized shapes all collapse to null rather than throwing, so
- * callers handle a single "couldn't load" case. Legacy V1 (bare array) payloads
- * are migrated to V2 with a default layer.
+ * This is the trust boundary for untrusted URLs: decompression failures,
+ * oversized decompressed bodies, bad JSON, and unrecognized shapes all collapse
+ * to null rather than throwing, so callers handle a single "couldn't load" case.
+ * Legacy V1 (bare array) payloads are migrated to V2 with a default layer.
  */
 export const decodeDocument = (hash: string): DecodedDocument | null => {
   try {
     const json = decompressFromEncodedURIComponent(hash);
-    if (!json) {
+    if (!json || json.length > MAX_DECOMPRESSED_BYTES) {
       return null;
     }
     const parsed: unknown = JSON.parse(json);

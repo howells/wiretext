@@ -3,7 +3,12 @@ import { encodeDocument } from "@wiretext/engine";
 import { compressToEncodedURIComponent } from "lz-string";
 import { describe, expect, it } from "vitest";
 
-import { isValidDocument } from "./share-validation";
+import {
+  isValidDocument,
+  isValidShortId,
+  parseValidDocument,
+  resolveShareOrigin,
+} from "./share-validation";
 
 const layer = (id: string, name = "Layer 1"): Layer => ({
   id,
@@ -104,5 +109,79 @@ describe("isValidDocument", () => {
 
   it("rejects a non-decodable string", () => {
     expect(isValidDocument("###not-a-valid-payload###")).toBe(false);
+  });
+
+  it("rejects a box missing required geometry fields", () => {
+    const data = encodeRaw({
+      layers: [layer("layer-1")],
+      objects: [{ id: "obj-1", layerId: "layer-1", type: "box" }],
+      version: 2,
+    });
+    expect(isValidDocument(data)).toBe(false);
+    expect(parseValidDocument(data)).toBeNull();
+  });
+
+  it("rejects out-of-range coordinates or dimensions", () => {
+    const data = encodeRaw({
+      layers: [layer("layer-1")],
+      objects: [
+        {
+          borderStyle: "single",
+          height: 5,
+          id: "obj-1",
+          layerId: "layer-1",
+          position: { col: 100_000, row: 0 },
+          type: "box",
+          width: 5,
+          zIndex: 0,
+        },
+      ],
+      version: 2,
+    });
+    expect(isValidDocument(data)).toBe(false);
+  });
+
+  it("accepts negative editor coordinates within bounds", () => {
+    const data = encodeDocument(
+      [
+        {
+          ...box("obj-1", "layer-1"),
+          position: { col: -10, row: -4 },
+        },
+      ],
+      [layer("layer-1")]
+    );
+    expect(parseValidDocument(data)).not.toBeNull();
+  });
+});
+
+describe("isValidShortId", () => {
+  it("accepts 8–21 char nanoid slugs", () => {
+    expect(isValidShortId("abc12345")).toBe(true);
+    expect(isValidShortId("aB3_xY9-zQ12345678901")).toBe(true);
+  });
+
+  it("rejects Redis key prefixes, colons, slashes, and out-of-range lengths", () => {
+    expect(isValidShortId("@upstash/ratelimit:1.2.3.4")).toBe(false);
+    expect(isValidShortId("doc:abc12345")).toBe(false);
+    expect(isValidShortId("short")).toBe(false);
+    expect(isValidShortId("a".repeat(22))).toBe(false);
+  });
+});
+
+describe("resolveShareOrigin", () => {
+  it("derives origin strictly from the request URL", () => {
+    expect(resolveShareOrigin("https://wiretext.app/api/share")).toBe(
+      "https://wiretext.app"
+    );
+    expect(resolveShareOrigin("http://localhost:36000/api/share")).toBe(
+      "http://localhost:36000"
+    );
+  });
+
+  it("falls back to canonical origin for non-http URLs", () => {
+    expect(resolveShareOrigin("file:///etc/passwd")).toBe(
+      "https://wiretext.app"
+    );
   });
 });

@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
     return await Promise.resolve(POSTHOG_REWRITES);
   },
   skipTrailingSlashRedirect: true,
-  transpilePackages: ["@wiretext/engine"],
+  transpilePackages: ["@wiretext/engine", "@wiretext/schemas"],
 };
 
 export default nextConfig;
