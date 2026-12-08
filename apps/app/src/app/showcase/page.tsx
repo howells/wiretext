@@ -1,5 +1,3 @@
-"use client";
-
 import type { ComponentObject, WireObject } from "@wiretext/engine";
 import {
   compose,
@@ -7,6 +5,12 @@ import {
   ICON_CATEGORIES,
   WIRE_ICONS,
 } from "@wiretext/engine";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  robots: { index: false },
+  title: "Component Showcase — Wiretext",
+};
 
 const LAYER_ID = "test-layer";
 

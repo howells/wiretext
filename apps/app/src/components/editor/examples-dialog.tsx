@@ -1,9 +1,8 @@
 "use client";
 
 import { fillDefaults } from "@wiretext/engine";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { SHOWCASE_LAYOUTS } from "@/data/showcase-layouts";
 import type { ShowcaseLayout } from "@/data/showcase-layouts";
 import { useEditorStore } from "@/store";
 
@@ -13,10 +12,28 @@ interface ExamplesDialogProps {
 }
 
 export const ExamplesDialog = ({ open, onClose }: ExamplesDialogProps) => {
+  const [layouts, setLayouts] = useState<ShowcaseLayout[] | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeFromBackdrop = useEffectEvent(() => {
     onClose();
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (open && layouts === null) {
+      const load = async () => {
+        // oxlint-disable-next-line howells/no-runtime-dynamic-imports -- intentionally lazy-loads 68 KB of showcase layouts only when the Examples dialog opens
+        const mod = await import("@/data/showcase-layouts");
+        if (!cancelled) {
+          setLayouts(mod.SHOWCASE_LAYOUTS);
+        }
+      };
+      void load();
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [layouts, open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -80,21 +97,25 @@ export const ExamplesDialog = ({ open, onClose }: ExamplesDialogProps) => {
 
       {/* Layout list */}
       <div className="flex-1 overflow-y-auto">
-        {SHOWCASE_LAYOUTS.map((layout) => (
-          <button
-            className="block w-full border-border border-b px-5 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-hover"
-            key={layout.name}
-            onClick={() => {
-              handleLoadLayout(layout);
-            }}
-            type="button"
-          >
-            <span className="text-sm text-text">{layout.name}</span>
-            <span className="mt-0.5 block text-[11px] text-text-dim leading-snug">
-              {layout.description}
-            </span>
-          </button>
-        ))}
+        {layouts === null ? (
+          <p className="px-5 py-4 text-text-dim text-xs">Loading examples…</p>
+        ) : (
+          layouts.map((layout) => (
+            <button
+              className="block w-full border-border border-b px-5 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-hover"
+              key={layout.name}
+              onClick={() => {
+                handleLoadLayout(layout);
+              }}
+              type="button"
+            >
+              <span className="text-sm text-text">{layout.name}</span>
+              <span className="mt-0.5 block text-[11px] text-text-dim leading-snug">
+                {layout.description}
+              </span>
+            </button>
+          ))
+        )}
       </div>
     </dialog>
   );
