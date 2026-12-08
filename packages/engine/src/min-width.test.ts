@@ -92,6 +92,11 @@ describe("getComponentMinWidth — label-based components", () => {
       // "Submit Form" = 11 chars + 4 = 15
       expect(minWidth("button", { label: "Submit Form" })).toBe(15);
     });
+
+    it("should add 2 extra chars when an icon is present with a label", () => {
+      // "Save" = 4 chars + 4 padding + 2 icon = 10
+      expect(minWidth("button", { icon: "✓", label: "Save" })).toBe(10);
+    });
   });
 
   describe("input", () => {
@@ -127,14 +132,14 @@ describe("getComponentMinWidth — label-based components", () => {
       expect(minWidth("select")).toBe(3);
     });
 
-    it("should return label length plus padding of 5 for a short label", () => {
-      // "Age" = 3 chars + 5 = 8
-      expect(minWidth("select", { label: "Age" })).toBe(8);
+    it("should return label length plus padding of 6 for a short label", () => {
+      // "Age" = 3 chars + 6 (border + pad + dropdown arrow) = 9
+      expect(minWidth("select", { label: "Age" })).toBe(9);
     });
 
-    it("should return label length plus padding of 5 for a long label", () => {
-      // "Country" = 7 chars + 5 = 12
-      expect(minWidth("select", { label: "Country" })).toBe(12);
+    it("should return label length plus padding of 6 for a long label", () => {
+      // "Country" = 7 chars + 6 = 13
+      expect(minWidth("select", { label: "Country" })).toBe(13);
     });
   });
 
@@ -191,14 +196,14 @@ describe("getComponentMinWidth — label-based components", () => {
       expect(minWidth("modal")).toBe(5);
     });
 
-    it("should return label length plus padding of 4 for a short label", () => {
-      // "OK" = 2 chars + 4 = 6
-      expect(minWidth("modal", { label: "OK" })).toBe(6);
+    it("should return label length plus padding of 6 for a short label", () => {
+      // "OK" = 2 chars + 6 (border + pad + close ×) = 8
+      expect(minWidth("modal", { label: "OK" })).toBe(8);
     });
 
-    it("should return label length plus padding of 4 for a long label", () => {
-      // "Confirm Delete" = 14 chars + 4 = 18
-      expect(minWidth("modal", { label: "Confirm Delete" })).toBe(18);
+    it("should return label length plus padding of 6 for a long label", () => {
+      // "Confirm Delete" = 14 chars + 6 = 20
+      expect(minWidth("modal", { label: "Confirm Delete" })).toBe(20);
     });
   });
 

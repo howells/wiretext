@@ -1,4 +1,5 @@
 import {
+  COMPONENT_BY_TYPE,
   getObjectBounds,
   getResizeConstraint,
   hasRectBounds,
@@ -136,14 +137,6 @@ const tryHandleDrag = (
   return false;
 };
 
-const NO_INLINE_EDIT = new Set([
-  "tabs",
-  "navbar",
-  "table",
-  "progress",
-  "skeleton",
-]);
-
 /** Handle double-click editing on text/box/component objects */
 const tryDoubleClickEdit = (hit: WireObject, state: EditorState): boolean => {
   if (hit.type === "text") {
@@ -156,7 +149,10 @@ const tryDoubleClickEdit = (hit: WireObject, state: EditorState): boolean => {
     state.selectObject(hit.id);
     return true;
   }
-  if (hit.type === "component" && !NO_INLINE_EDIT.has(hit.componentType)) {
+  if (
+    hit.type === "component" &&
+    COMPONENT_BY_TYPE[hit.componentType].inlineEditable
+  ) {
     state.setEditingLabelId(hit.id);
     state.selectObject(hit.id);
     return true;

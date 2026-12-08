@@ -204,7 +204,7 @@ export const componentSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      "For checkbox ([✓]/[ ]), radio ((●)/( )), and toggle ([●──]/[──●]). Default: true."
+      "For checkbox ([✓]/[ ]), radio ((●)/( )), and toggle ([●──]/[──●]). Default: false."
     ),
   columns: z
     .array(z.string())
@@ -308,11 +308,11 @@ export const componentSchema = z.object({
   width: z
     .number()
     .int()
-    .min(3)
+    .min(1)
     .max(MAX_GRID_DIMENSION)
     .optional()
     .describe(
-      "Width including borders; the engine clamps to a per-type minimum. Labeled components need about label-length + padding — button/input/image +4, select +5, toggle/alert +6, checkbox/radio +8, card/modal +4, browser +12 (input adds 2 more with an icon) — with a small floor when unlabeled. Content components (table, tabs, navbar, breadcrumb, list, stepper, rating) size to their items. icon=1, progress=3, skeleton=1."
+      "Width including borders; the engine clamps to a per-type minimum. Labeled components need about label-length + padding — button/input/image +4 (input/button add 2 more with an icon), card +4, toggle/alert/select/modal +6, checkbox/radio +8, browser +12 — with a small floor when unlabeled. Content components (table, tabs, navbar, breadcrumb, list, stepper, rating) size to their items. icon=1, progress=3, skeleton=1."
     ),
 });
 

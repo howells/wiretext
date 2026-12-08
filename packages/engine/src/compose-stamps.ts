@@ -53,8 +53,9 @@ const writeChar = (
   clearOverwrittenCell(gridRow, col);
   gridRow[col] = char;
 
-  // Place shadow for wide char
+  // Place shadow for wide char, clearing any wide char that previously started at col + 1
   if (wide) {
+    clearOverwrittenCell(gridRow, col + 1);
     gridRow[col + 1] = SHADOW;
   }
 };

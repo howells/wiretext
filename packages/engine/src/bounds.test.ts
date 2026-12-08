@@ -323,5 +323,20 @@ describe("getObjectBounds", () => {
         width: 6,
       });
     });
+
+    it("measures wide CJK text by display width rather than UTF-16 length", () => {
+      const text: TextObject = {
+        ...BASE,
+        content: "日本語",
+        position: { col: 1, row: 2 },
+        type: "text",
+      };
+      expect(getObjectBounds(text)).toEqual({
+        col: 1,
+        height: 1,
+        row: 2,
+        width: 6,
+      });
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { displayWidth } from "./char-width";
 import { resolveConnectorPath } from "./connector-scoring";
 import type { ConnectorObject, WireObject } from "./types";
 
@@ -38,7 +39,7 @@ export const getObjectBounds = (obj: WireObject): ObjectBounds => {
         col: obj.position.col,
         height: lines.length || 1,
         row: obj.position.row,
-        width: Math.max(...lines.map((l) => l.length), 1),
+        width: Math.max(...lines.map((l) => displayWidth(l)), 1),
       };
     }
     case "line":

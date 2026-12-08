@@ -154,39 +154,6 @@ export const hasRectBounds = (
 
 export type ResizeConstraint = "both" | "horizontal" | "none";
 
-const FIXED_HEIGHT_COMPONENTS = new Set([
-  "button",
-  "input",
-  "select",
-  "checkbox",
-  "radio",
-  "navbar",
-  "progress",
-  "divider",
-  "toggle",
-  "breadcrumb",
-  "rating",
-  "stepper",
-  "avatar",
-]);
-
-/** Determine what resize axes are allowed for an object */
-export const getResizeConstraint = (obj: WireObject): ResizeConstraint => {
-  if (obj.type === "connector") {
-    return "none";
-  }
-  if (obj.type !== "component") {
-    return "both";
-  }
-  if (obj.componentType === "icon") {
-    return "none";
-  }
-  if (FIXED_HEIGHT_COMPONENTS.has(obj.componentType)) {
-    return "horizontal";
-  }
-  return "both";
-};
-
 export type ToolType =
   | "select"
   | "box"

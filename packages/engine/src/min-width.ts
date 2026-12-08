@@ -1,19 +1,11 @@
 import { displayWidth } from "./char-width";
+import { COMPONENT_BY_TYPE, COMPONENT_DEFS } from "./components";
 import type { ComponentType } from "./types";
 
 /** Components that render their content directly with no surrounding border or fill, and so may be a single cell tall. */
-const BORDERLESS_COMPONENTS: ReadonlySet<ComponentType> = new Set([
-  "icon",
-  "divider",
-  "toggle",
-  "checkbox",
-  "radio",
-  "breadcrumb",
-  "list",
-  "stepper",
-  "rating",
-  "skeleton",
-]);
+const BORDERLESS_COMPONENTS: ReadonlySet<ComponentType> = new Set(
+  COMPONENT_DEFS.filter((d) => d.borderless).map((d) => d.type)
+);
 
 /** Fields needed to compute min width. Satisfied by both ComponentObject and MinimalComponent. */
 interface MinWidthInput {
@@ -28,28 +20,6 @@ interface MinWidthInput {
   separator?: string;
   tabs?: string[];
 }
-
-/**
- * Label padding per component type: how many extra chars the component adds
- * around the label text. { padding, fallback } where fallback is the min
- * width when the label is empty.
- */
-const LABEL_PADDING: Partial<
-  Record<ComponentType, { padding: number; fallback: number }>
-> = {
-  alert: { fallback: 5, padding: 6 },
-  browser: { fallback: 12, padding: 12 },
-  button: { fallback: 3, padding: 4 },
-  card: { fallback: 5, padding: 4 },
-  checkbox: { fallback: 3, padding: 8 },
-  divider: { fallback: 1, padding: 5 },
-  image: { fallback: 3, padding: 4 },
-  input: { fallback: 3, padding: 4 },
-  modal: { fallback: 5, padding: 4 },
-  radio: { fallback: 3, padding: 8 },
-  select: { fallback: 3, padding: 5 },
-  toggle: { fallback: 5, padding: 6 },
-};
 
 const minWidthNavbar = (obj: MinWidthInput): number => {
   const content = (obj.navItems ?? []).join("  ");
@@ -123,15 +93,21 @@ export const getComponentMinWidth = (obj: MinWidthInput): number => {
     return itemsFn(obj);
   }
 
-  const pad = LABEL_PADDING[obj.componentType];
-  if (pad) {
+  const def = COMPONENT_BY_TYPE[obj.componentType];
+  if (def.labelPadding) {
     const len = displayWidth(obj.label ?? "");
     const hasIcon = obj.icon !== undefined && obj.icon.length > 0;
-    const extra = obj.componentType === "input" && hasIcon ? 2 : 0;
-    return len > 0 ? len + pad.padding + extra : pad.fallback;
+    const extra =
+      (obj.componentType === "input" || obj.componentType === "button") &&
+      hasIcon
+        ? 2
+        : 0;
+    return len > 0
+      ? len + def.labelPadding.padding + extra
+      : def.labelPadding.fallback;
   }
 
-  return BORDERLESS_COMPONENTS.has(obj.componentType) ? 1 : 3;
+  return def.borderless ? 1 : 3;
 };
 
 export { BORDERLESS_COMPONENTS };

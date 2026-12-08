@@ -384,10 +384,13 @@ const stampComponentAvatar: ComponentStamper = (grid, obj, col, row) => {
     setChar(grid, iconCol, midRow, "⍥");
     return;
   }
-  const chars = label.slice(0, Math.ceil(innerW / 2));
-  // Iterate by code point so surrogate pairs stay intact
+  // Iterate by Unicode code point so surrogate pairs stay intact
+  const maxParts = Math.ceil(innerW / 2);
   const parts: string[] = [];
-  for (const ch of chars) {
+  for (const ch of label) {
+    if (parts.length >= maxParts) {
+      break;
+    }
     parts.push(ch);
   }
   const spaced = parts.join(" ");

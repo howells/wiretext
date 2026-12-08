@@ -1,257 +1,343 @@
-import type { ComponentType } from "./types";
+import type { ComponentType, ResizeConstraint, WireObject } from "./types";
 
 export type ComponentCategory = "input" | "layout" | "display";
 
+export interface LabelPaddingRule {
+  fallback: number;
+  padding: number;
+}
+
 /**
- * Palette metadata for one component type.
+ * Authoritative metadata for one component type.
  *
- * `defaultWidth`/`defaultHeight` seed {@link fillDefaults} when the caller
- * omits a size; `preview` is the short glyph string shown in the picker.
+ * Centralises palette defaults, border/resize rules, inline-edit capability,
+ * and label-based minimum-width padding so `min-width`, `compose`, `schemas`,
+ * and the editor stay in agreement.
  */
 export interface ComponentDef {
+  borderless: boolean;
   category: ComponentCategory;
   defaultHeight: number;
   defaultWidth: number;
+  inlineEditable: boolean;
+  labelPadding?: LabelPaddingRule;
   name: string;
   preview: string;
+  resize: ResizeConstraint;
   type: ComponentType;
 }
 
-export const COMPONENT_DEFS: ComponentDef[] = [
-  // Input
-  {
-    category: "input",
-    defaultHeight: 3,
-    defaultWidth: 12,
-    name: "Button",
-    preview: "[ OK ]",
-    type: "button",
+export const COMPONENT_BY_TYPE: Record<ComponentType, ComponentDef> = {
+  alert: {
+    borderless: false,
+    category: "display",
+    defaultHeight: 5,
+    defaultWidth: 40,
+    inlineEditable: true,
+    labelPadding: { fallback: 5, padding: 6 },
+    name: "Alert",
+    preview: "⚠ ── ",
+    resize: "both",
+    type: "alert",
   },
-  {
-    category: "input",
+  avatar: {
+    borderless: false,
+    category: "display",
     defaultHeight: 3,
-    defaultWidth: 20,
-    name: "Input",
-    preview: "[____]",
-    type: "input",
+    defaultWidth: 5,
+    inlineEditable: true,
+    name: "Avatar",
+    preview: "┌DH┐ ",
+    resize: "horizontal",
+    type: "avatar",
   },
-  {
-    category: "input",
-    defaultHeight: 3,
-    defaultWidth: 20,
-    name: "Select",
-    preview: "[▾  ]",
-    type: "select",
-  },
-  {
-    category: "input",
+  breadcrumb: {
+    borderless: true,
+    category: "display",
     defaultHeight: 1,
-    defaultWidth: 14,
-    name: "Checkbox",
-    preview: "[✓] ",
-    type: "checkbox",
-  },
-  {
-    category: "input",
-    defaultHeight: 1,
-    defaultWidth: 14,
-    name: "Radio",
-    preview: "(●) ",
-    type: "radio",
-  },
-  // Layout
-  {
-    category: "layout",
-    defaultHeight: 8,
-    defaultWidth: 24,
-    name: "Table",
-    preview: "┌─┬─┐",
-    type: "table",
-  },
-  {
-    category: "layout",
-    defaultHeight: 15,
     defaultWidth: 30,
-    name: "Modal",
-    preview: "[×] ",
-    type: "modal",
+    inlineEditable: true,
+    name: "Breadcrumb",
+    preview: "a > b",
+    resize: "horizontal",
+    type: "breadcrumb",
   },
-  {
+  browser: {
+    borderless: false,
     category: "layout",
     defaultHeight: 20,
     defaultWidth: 40,
+    inlineEditable: true,
+    labelPadding: { fallback: 12, padding: 12 },
     name: "Browser",
     preview: "◄►⟳ ",
+    resize: "both",
     type: "browser",
   },
-  {
+  button: {
+    borderless: false,
+    category: "input",
+    defaultHeight: 3,
+    defaultWidth: 12,
+    inlineEditable: true,
+    labelPadding: { fallback: 3, padding: 4 },
+    name: "Button",
+    preview: "[ OK ]",
+    resize: "horizontal",
+    type: "button",
+  },
+  card: {
+    borderless: false,
     category: "layout",
     defaultHeight: 10,
     defaultWidth: 20,
+    inlineEditable: true,
+    labelPadding: { fallback: 5, padding: 4 },
     name: "Card",
     preview: "┌───┐",
+    resize: "both",
     type: "card",
   },
-  // Display
-  {
-    category: "display",
-    defaultHeight: 3,
-    defaultWidth: 40,
-    name: "Navbar",
-    preview: "≡ ── ",
-    type: "navbar",
-  },
-  {
-    category: "display",
-    defaultHeight: 3,
-    defaultWidth: 30,
-    name: "Tabs",
-    preview: "┌┐┌┐ ",
-    type: "tabs",
-  },
-  {
-    category: "display",
-    defaultHeight: 3,
-    defaultWidth: 20,
-    name: "Progress",
-    preview: "▓░░░ ",
-    type: "progress",
-  },
-  {
-    category: "display",
-    defaultHeight: 3,
-    defaultWidth: 3,
-    name: "Icon",
-    preview: "★    ",
-    type: "icon",
-  },
-  {
-    category: "display",
-    defaultHeight: 10,
-    defaultWidth: 20,
-    name: "Image",
-    preview: "░░░░ ",
-    type: "image",
-  },
-  {
-    category: "display",
-    defaultHeight: 1,
-    defaultWidth: 20,
-    name: "Divider",
-    preview: "──── ",
-    type: "divider",
-  },
-  {
+  checkbox: {
+    borderless: true,
     category: "input",
     defaultHeight: 1,
     defaultWidth: 14,
-    name: "Toggle",
-    preview: "[●━━]",
-    type: "toggle",
+    inlineEditable: true,
+    labelPadding: { fallback: 3, padding: 8 },
+    name: "Checkbox",
+    preview: "[✓] ",
+    resize: "horizontal",
+    type: "checkbox",
   },
-  {
-    category: "display",
-    defaultHeight: 5,
-    defaultWidth: 40,
-    name: "Alert",
-    preview: "⚠ ── ",
-    type: "alert",
-  },
-  {
+  divider: {
+    borderless: true,
     category: "display",
     defaultHeight: 1,
-    defaultWidth: 30,
-    name: "Breadcrumb",
-    preview: "a > b",
-    type: "breadcrumb",
+    defaultWidth: 20,
+    inlineEditable: true,
+    labelPadding: { fallback: 1, padding: 5 },
+    name: "Divider",
+    preview: "──── ",
+    resize: "horizontal",
+    type: "divider",
   },
-  {
+  icon: {
+    borderless: true,
     category: "display",
     defaultHeight: 3,
-    defaultWidth: 5,
-    name: "Avatar",
-    preview: "┌DH┐ ",
-    type: "avatar",
+    defaultWidth: 3,
+    inlineEditable: true,
+    name: "Icon",
+    preview: "★    ",
+    resize: "none",
+    type: "icon",
   },
-  {
+  image: {
+    borderless: false,
+    category: "display",
+    defaultHeight: 10,
+    defaultWidth: 20,
+    inlineEditable: true,
+    labelPadding: { fallback: 3, padding: 4 },
+    name: "Image",
+    preview: "░░░░ ",
+    resize: "both",
+    type: "image",
+  },
+  input: {
+    borderless: false,
+    category: "input",
+    defaultHeight: 3,
+    defaultWidth: 20,
+    inlineEditable: true,
+    labelPadding: { fallback: 3, padding: 4 },
+    name: "Input",
+    preview: "[____]",
+    resize: "horizontal",
+    type: "input",
+  },
+  list: {
+    borderless: true,
     category: "display",
     defaultHeight: 5,
     defaultWidth: 20,
+    inlineEditable: true,
     name: "List",
     preview: "• ── ",
+    resize: "both",
     type: "list",
   },
-  {
-    category: "display",
-    defaultHeight: 1,
+  modal: {
+    borderless: false,
+    category: "layout",
+    defaultHeight: 15,
     defaultWidth: 30,
-    name: "Stepper",
-    preview: "●─○─○",
-    type: "stepper",
+    inlineEditable: true,
+    labelPadding: { fallback: 5, padding: 6 },
+    name: "Modal",
+    preview: "[×] ",
+    resize: "both",
+    type: "modal",
   },
-  {
+  navbar: {
+    borderless: false,
+    category: "display",
+    defaultHeight: 3,
+    defaultWidth: 40,
+    inlineEditable: false,
+    name: "Navbar",
+    preview: "≡ ── ",
+    resize: "horizontal",
+    type: "navbar",
+  },
+  progress: {
+    borderless: false,
+    category: "display",
+    defaultHeight: 3,
+    defaultWidth: 20,
+    inlineEditable: false,
+    name: "Progress",
+    preview: "▓░░░ ",
+    resize: "horizontal",
+    type: "progress",
+  },
+  radio: {
+    borderless: true,
+    category: "input",
+    defaultHeight: 1,
+    defaultWidth: 14,
+    inlineEditable: true,
+    labelPadding: { fallback: 3, padding: 8 },
+    name: "Radio",
+    preview: "(●) ",
+    resize: "horizontal",
+    type: "radio",
+  },
+  rating: {
+    borderless: true,
     category: "display",
     defaultHeight: 1,
     defaultWidth: 5,
+    inlineEditable: true,
     name: "Rating",
     preview: "★★★☆☆",
+    resize: "horizontal",
     type: "rating",
   },
-  {
+  select: {
+    borderless: false,
+    category: "input",
+    defaultHeight: 3,
+    defaultWidth: 20,
+    inlineEditable: true,
+    labelPadding: { fallback: 3, padding: 6 },
+    name: "Select",
+    preview: "[▾  ]",
+    resize: "horizontal",
+    type: "select",
+  },
+  skeleton: {
+    borderless: true,
     category: "display",
     defaultHeight: 1,
     defaultWidth: 20,
+    inlineEditable: false,
     name: "Skeleton",
     preview: "░░░░░",
+    resize: "both",
     type: "skeleton",
   },
+  stepper: {
+    borderless: true,
+    category: "display",
+    defaultHeight: 1,
+    defaultWidth: 30,
+    inlineEditable: true,
+    name: "Stepper",
+    preview: "●─○─○",
+    resize: "horizontal",
+    type: "stepper",
+  },
+  table: {
+    borderless: false,
+    category: "layout",
+    defaultHeight: 8,
+    defaultWidth: 24,
+    inlineEditable: false,
+    name: "Table",
+    preview: "┌─┬─┐",
+    resize: "both",
+    type: "table",
+  },
+  tabs: {
+    borderless: false,
+    category: "display",
+    defaultHeight: 3,
+    defaultWidth: 30,
+    inlineEditable: false,
+    name: "Tabs",
+    preview: "┌┐┌┐ ",
+    resize: "both",
+    type: "tabs",
+  },
+  toggle: {
+    borderless: true,
+    category: "input",
+    defaultHeight: 1,
+    defaultWidth: 14,
+    inlineEditable: true,
+    labelPadding: { fallback: 5, padding: 6 },
+    name: "Toggle",
+    preview: "[●━━]",
+    resize: "horizontal",
+    type: "toggle",
+  },
+};
+
+const PALETTE_ORDER: ComponentType[] = [
+  "button",
+  "input",
+  "select",
+  "checkbox",
+  "radio",
+  "table",
+  "modal",
+  "browser",
+  "card",
+  "navbar",
+  "tabs",
+  "progress",
+  "icon",
+  "image",
+  "divider",
+  "toggle",
+  "alert",
+  "breadcrumb",
+  "avatar",
+  "list",
+  "stepper",
+  "rating",
+  "skeleton",
 ];
 
-const DEF_BY_TYPE = new Map<ComponentType, ComponentDef>(
-  COMPONENT_DEFS.map((d) => [d.type, d])
+export const COMPONENT_DEFS: ComponentDef[] = PALETTE_ORDER.map(
+  (type) => COMPONENT_BY_TYPE[type]
 );
-
-const pickDef = (type: ComponentType): ComponentDef => {
-  const def = DEF_BY_TYPE.get(type);
-  if (!def) {
-    throw new Error(`Missing component definition for "${type}"`);
-  }
-  return def;
-};
-
-/**
- * Lookup table from component type to its definition. The explicit literal
- * makes exhaustiveness a compile-time guarantee: adding a ComponentType
- * without a definition here fails typechecking.
- */
-export const COMPONENT_BY_TYPE: Record<ComponentType, ComponentDef> = {
-  alert: pickDef("alert"),
-  avatar: pickDef("avatar"),
-  breadcrumb: pickDef("breadcrumb"),
-  browser: pickDef("browser"),
-  button: pickDef("button"),
-  card: pickDef("card"),
-  checkbox: pickDef("checkbox"),
-  divider: pickDef("divider"),
-  icon: pickDef("icon"),
-  image: pickDef("image"),
-  input: pickDef("input"),
-  list: pickDef("list"),
-  modal: pickDef("modal"),
-  navbar: pickDef("navbar"),
-  progress: pickDef("progress"),
-  radio: pickDef("radio"),
-  rating: pickDef("rating"),
-  select: pickDef("select"),
-  skeleton: pickDef("skeleton"),
-  stepper: pickDef("stepper"),
-  table: pickDef("table"),
-  tabs: pickDef("tabs"),
-  toggle: pickDef("toggle"),
-};
 
 export const COMPONENT_CATEGORIES: ComponentCategory[] = [
   "input",
   "layout",
   "display",
 ];
+
+/** Determine what resize axes are allowed for an object. */
+export const getResizeConstraint = (obj: WireObject): ResizeConstraint => {
+  if (obj.type === "connector") {
+    return "none";
+  }
+  if (obj.type !== "component") {
+    return "both";
+  }
+  return COMPONENT_BY_TYPE[obj.componentType].resize;
+};

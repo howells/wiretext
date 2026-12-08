@@ -473,5 +473,28 @@ describe("compose", () => {
       expect(must(grid[2]).join("")).toContain("AA");
       expect(must(grid[3]).join("")).toContain("BB");
     });
+
+    it("clears orphaned shadow cell when a wide char overlaps another wide char at col + 1", () => {
+      const t1: TextObject = {
+        content: "日",
+        id: "t1",
+        layerId: "layer-1",
+        position: { col: 1, row: 0 },
+        type: "text",
+        zIndex: 0,
+      };
+      const t2: TextObject = {
+        content: "本",
+        id: "t2",
+        layerId: "layer-1",
+        position: { col: 0, row: 0 },
+        type: "text",
+        zIndex: 1,
+      };
+      const grid = compose([t1, t2], { cols: 5, rows: 1 });
+      // col 0 = "本", col 1 = SHADOW, col 2 must be cleared to " " (not orphaned SHADOW)
+      expect(must(grid[0])[0]).toBe("本");
+      expect(must(grid[0])[2]).toBe(" ");
+    });
   });
 });

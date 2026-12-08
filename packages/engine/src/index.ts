@@ -15,11 +15,16 @@ export { charWidth, displayWidth, isWide, SHADOW } from "./char-width";
 export type { BoxChars } from "./characters";
 export { ARROW_CHARS, BOX_CHARS, getBoxChars, LINE_CHARS } from "./characters";
 // Components
-export type { ComponentCategory, ComponentDef } from "./components";
+export type {
+  ComponentCategory,
+  ComponentDef,
+  LabelPaddingRule,
+} from "./components";
 export {
   COMPONENT_BY_TYPE,
   COMPONENT_CATEGORIES,
   COMPONENT_DEFS,
+  getResizeConstraint,
 } from "./components";
 // Compose
 export { compose, getConnectorMidpoint, gridToString } from "./compose";
@@ -100,7 +105,7 @@ export type {
   Viewport,
   WireObject,
 } from "./types";
-export { getResizeConstraint, hasRectBounds } from "./types";
+export { hasRectBounds } from "./types";
 // Validate
 export type { ContentWidthError } from "./validate";
 export { validateContentWidth } from "./validate";
