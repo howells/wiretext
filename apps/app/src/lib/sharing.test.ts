@@ -1,7 +1,9 @@
 import type { Layer, WireObject } from "@wiretext/engine";
 import { decodeDocument, encodeDocument } from "@wiretext/engine";
 import { compressToEncodedURIComponent } from "lz-string";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { getShareUrl } from "./sharing";
 
 const makeLayer = (overrides: Partial<Layer> = {}): Layer => ({
   id: "layer-1",
@@ -216,5 +218,23 @@ describe("encodeDocument / decodeDocument", () => {
       const result = decodeDocument(hash);
       expect(result).toBeNull();
     });
+  });
+});
+
+describe("getShareUrl", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("always targets the root path even when called from /w/[id]", () => {
+    vi.stubGlobal("window", {
+      location: {
+        origin: "https://wiretext.app",
+        pathname: "/w/abc12345",
+      },
+    });
+    const url = getShareUrl([makeBox()], [makeLayer()]);
+    expect(url.startsWith("https://wiretext.app/#")).toBe(true);
+    expect(url).not.toContain("/w/abc12345");
   });
 });

@@ -16,9 +16,13 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Layer, WireObject } from "@wiretext/engine";
-import { useRef, useState } from "react";
+import type { Layer } from "@wiretext/engine";
+import { useState } from "react";
 
+import {
+  InlineRenameInput,
+  SortableObjectRow,
+} from "@/components/editor/layer-object-row";
 import { useEditorStore } from "@/store";
 
 // Layers and objects share one dnd-kit context, so every draggable id is
@@ -40,176 +44,6 @@ const parseId = (
     return { id: dragId.slice(OBJ_PREFIX.length), type: "obj" };
   }
   return null;
-};
-
-// ── Object type display helpers ─────────────────────────────────────
-const OBJECT_ICONS: Record<WireObject["type"], string> = {
-  arrow: "→",
-  box: "□",
-  component: "▣",
-  connector: "┌",
-  line: "─",
-  text: "T",
-};
-
-const getObjectIcon = (obj: WireObject): string => OBJECT_ICONS[obj.type];
-
-const getDefaultLabel = (obj: WireObject): string => {
-  switch (obj.type) {
-    case "box": {
-      return obj.label ?? "Box";
-    }
-    case "text": {
-      return obj.content.slice(0, 15) || "Text";
-    }
-    case "line": {
-      return "Line";
-    }
-    case "arrow": {
-      return "Arrow";
-    }
-    case "connector": {
-      return obj.label ?? "Connector";
-    }
-    case "component": {
-      return obj.label ?? obj.componentType;
-    }
-    default: {
-      return "Object";
-    }
-  }
-};
-
-const getObjectLabel = (obj: WireObject): string =>
-  obj.name ?? getDefaultLabel(obj);
-
-// ── Sortable object row ─────────────────────────────────────────────
-const SortableObjectRow = ({
-  obj,
-  isSelected,
-  isLocked,
-}: {
-  obj: WireObject;
-  isSelected: boolean;
-  isLocked: boolean;
-}) => {
-  const selectObject = useEditorStore((s) => s.selectObject);
-  const updateObject = useEditorStore((s) => s.updateObject);
-
-  const [editing, setEditing] = useState(false);
-  const [editName, setEditName] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ disabled: isLocked, id: objDragId(obj.id) });
-
-  const style = {
-    opacity: isDragging ? 0.5 : 1,
-    transform: CSS.Translate.toString(transform),
-    transition,
-  };
-
-  const handleDoubleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditName(obj.name ?? getDefaultLabel(obj));
-    setEditing(true);
-  };
-
-  const renameTo = (value?: string) => {
-    updateObject(obj.id, { name: value });
-  };
-
-  const handleRenameSubmit = () => {
-    const trimmed = editName.trim();
-    // Clear name if it matches the default label (revert to auto-name)
-    if (trimmed === "" || trimmed === getDefaultLabel(obj)) {
-      if (obj.name !== undefined && obj.name !== "") {
-        renameTo();
-      }
-    } else if (trimmed !== obj.name) {
-      renameTo(trimmed);
-    }
-    setEditing(false);
-  };
-
-  const label =
-    obj.groupId !== undefined && obj.groupId !== ""
-      ? `⫘ ${getObjectLabel(obj)}`
-      : getObjectLabel(obj);
-
-  return (
-    <button
-      className={`flex h-6 w-full items-center gap-1 rounded border-none pr-1 pl-5 text-left text-[11px] ${
-        isSelected
-          ? "bg-accent/20 text-text"
-          : "text-text-dim hover:bg-surface-hover hover:text-text"
-      }`}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!editing) {
-          selectObject(obj.id, e.metaKey || e.ctrlKey || e.shiftKey);
-        }
-      }}
-      ref={setNodeRef}
-      style={style}
-      type="button"
-    >
-      {/* Drag handle */}
-      {!isLocked && (
-        <span
-          className="cursor-grab text-text-dim/50 hover:text-text-dim"
-          suppressHydrationWarning
-          {...attributes}
-          {...listeners}
-        >
-          ⋮
-        </span>
-      )}
-      <span className="shrink-0 font-mono text-text-dim">
-        {getObjectIcon(obj)}
-      </span>
-      {editing ? (
-        <input
-          className="min-w-0 flex-1 rounded border border-accent bg-bg px-1 py-0 text-[11px] text-text outline-none"
-          onBlur={handleRenameSubmit}
-          onChange={(e) => {
-            setEditName(e.target.value);
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter") {
-              handleRenameSubmit();
-            }
-            if (e.key === "Escape") {
-              setEditing(false);
-            }
-          }}
-          ref={(el) => {
-            inputRef.current = el;
-            el?.focus();
-          }}
-          value={editName}
-        />
-      ) : (
-        <span
-          className={`min-w-0 flex-1 truncate ${obj.name !== undefined && obj.name !== "" ? "text-text" : ""}`}
-          onDoubleClick={handleDoubleClick}
-          role="none"
-        >
-          {label}
-        </span>
-      )}
-    </button>
-  );
 };
 
 // ── Object list for a layer ─────────────────────────────────────────
@@ -245,6 +79,7 @@ const ObjectList = ({
       <div className="flex flex-col">
         {layerObjects.map((obj) => (
           <SortableObjectRow
+            dragId={objDragId(obj.id)}
             isLocked={isLocked}
             isSelected={selection.has(obj.id)}
             key={obj.id}
@@ -336,25 +171,12 @@ const LayerNameField = ({
 }) => {
   if (editing) {
     return (
-      <input
+      <InlineRenameInput
+        ariaLabel="Rename layer"
         className="min-w-0 flex-1 rounded border border-accent bg-bg px-1 py-0.5 text-text text-xs outline-none"
-        onBlur={onSubmit}
-        onChange={(e) => {
-          onChange(e.target.value);
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-        }}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.key === "Enter") {
-            onSubmit();
-          }
-          if (e.key === "Escape") {
-            onCancel();
-          }
-        }}
-        ref={(el) => el?.focus()}
+        onCancel={onCancel}
+        onChange={onChange}
+        onSubmit={onSubmit}
         value={value}
       />
     );

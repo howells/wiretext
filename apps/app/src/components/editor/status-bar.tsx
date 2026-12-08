@@ -1,13 +1,16 @@
 "use client";
 
 import { COMPONENT_BY_TYPE } from "@wiretext/engine";
-import Link from "next/link";
 
 import { version } from "@/../package.json";
 import { useHoverCoord } from "@/lib/hover-coord";
 import { useEditorStore } from "@/store";
 
-export const StatusBar = () => {
+interface StatusBarProps {
+  onOpenMcp?: () => void;
+}
+
+export const StatusBar = ({ onOpenMcp }: StatusBarProps) => {
   const { col: hoverCol, row: hoverRow } = useHoverCoord();
   const activeTool = useEditorStore((s) => s.activeTool);
   const objects = useEditorStore((s) => s.objects);
@@ -40,9 +43,13 @@ export const StatusBar = () => {
       <span className="ml-auto flex items-center gap-2">
         <span className="text-text-dim/50">v{version}</span>
         <span className="text-text-dim/30">·</span>
-        <Link className="text-text-dim/50 hover:text-text" href="/mcp">
+        <button
+          className="cursor-pointer border-none bg-transparent p-0 text-text-dim/50 hover:text-text"
+          onClick={onOpenMcp}
+          type="button"
+        >
           MCP
-        </Link>
+        </button>
         <span className="text-text-dim/30">·</span>
         <span>
           by{" "}

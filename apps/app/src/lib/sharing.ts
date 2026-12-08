@@ -11,5 +11,5 @@ import type { Layer, WireObject } from "@wiretext/engine";
  */
 export const getShareUrl = (objects: WireObject[], layers: Layer[]): string => {
   const encoded = encodeDocument(objects, layers);
-  return `${window.location.origin}${window.location.pathname}#${encoded}`;
+  return `${window.location.origin}/#${encoded}`;
 };

@@ -204,8 +204,13 @@ const buildEmptyCanvasEntries = (
   },
 ];
 
-export const ContextMenu = () => {
-  const contextMenu = useEditorStore((s) => s.contextMenu);
+const ContextMenuContent = ({
+  contextMenu,
+}: {
+  contextMenu: NonNullable<
+    ReturnType<typeof useEditorStore.getState>["contextMenu"]
+  >;
+}) => {
   const setContextMenu = useEditorStore((s) => s.setContextMenu);
   const selection = useEditorStore((s) => s.selection);
   const objects = useEditorStore((s) => s.objects);
@@ -216,9 +221,6 @@ export const ContextMenu = () => {
   // Close on outside click
   useEffect(() => {
     const handleMouseDown = (e: MouseEvent) => {
-      if (!contextMenu) {
-        return;
-      }
       if (
         menuRef.current &&
         e.target instanceof Node &&
@@ -231,29 +233,27 @@ export const ContextMenu = () => {
     return () => {
       document.removeEventListener("mousedown", handleMouseDown);
     };
-  }, [contextMenu, setContextMenu]);
+  }, [setContextMenu]);
 
-  // Clamp position to viewport
+  // Clamp position to viewport without looping on narrow screens
   useEffect(() => {
-    if (!(contextMenu && menuRef.current)) {
+    const el = menuRef.current;
+    if (!el) {
       return;
     }
-    const el = menuRef.current;
     const rect = el.getBoundingClientRect();
     const maxX = window.innerWidth - rect.width - 8;
     const maxY = window.innerHeight - rect.height - 8;
-    if (contextMenu.x > maxX || contextMenu.y > maxY) {
+    const clampedX = Math.max(8, Math.min(contextMenu.x, maxX));
+    const clampedY = Math.max(8, Math.min(contextMenu.y, maxY));
+    if (clampedX !== contextMenu.x || clampedY !== contextMenu.y) {
       setContextMenu({
         ...contextMenu,
-        x: Math.max(8, Math.min(contextMenu.x, maxX)),
-        y: Math.max(8, Math.min(contextMenu.y, maxY)),
+        x: clampedX,
+        y: clampedY,
       });
     }
   }, [contextMenu, setContextMenu]);
-
-  if (!contextMenu) {
-    return null;
-  }
 
   const close = () => {
     setContextMenu(null);
@@ -297,6 +297,7 @@ export const ContextMenu = () => {
     <div
       className="fixed z-50 min-w-[180px] rounded border border-border bg-surface p-1 shadow-lg"
       ref={menuRef}
+      role="menu"
       style={{ left: contextMenu.x, top: contextMenu.y }}
     >
       {entries.map((entry) => {
@@ -310,4 +311,12 @@ export const ContextMenu = () => {
       })}
     </div>
   );
+};
+
+export const ContextMenu = () => {
+  const contextMenu = useEditorStore((s) => s.contextMenu);
+  if (!contextMenu) {
+    return null;
+  }
+  return <ContextMenuContent contextMenu={contextMenu} />;
 };

@@ -345,7 +345,11 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
         <InspectorSidebar />
       </div>
 
-      <StatusBar />
+      <StatusBar
+        onOpenMcp={() => {
+          setMcpOpen(true);
+        }}
+      />
       <ExportDialog
         onClose={() => {
           setExportOpen(false);
