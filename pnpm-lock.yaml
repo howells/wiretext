@@ -50,9 +50,6 @@ importers:
       '@wiretext/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
-      immer:
-        specifier: ^11.1.11
-        version: 11.1.11
       lz-string:
         specifier: ^1.5.0
         version: 1.5.0
@@ -6048,7 +6045,8 @@ snapshots:
 
   ignore@7.0.6: {}
 
-  immer@11.1.11: {}
+  immer@11.1.11:
+    optional: true
 
   import-fresh@3.3.1:
     dependencies:

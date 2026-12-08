@@ -38,3 +38,10 @@ export const trackClearAll = () => {
 export const trackDocumentLoaded = () => {
   capture("shared_document_loaded");
 };
+
+export const trackException = (error: unknown) => {
+  if (!isPostHogEnabled()) {
+    return;
+  }
+  posthog.captureException(error);
+};

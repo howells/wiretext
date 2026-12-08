@@ -79,6 +79,8 @@ jobs:
       # package needs no change here beyond its name in the dispatch list.
       - name: Resolve the release target
         id: version
+        env:
+          INPUT_PACKAGE: ${{ inputs.package }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
@@ -86,7 +88,7 @@ jobs:
             wanted="${tag%@*}"
             tagged="${tag##*@}"
           else
-            wanted='${{ inputs.package }}'
+            wanted="$INPUT_PACKAGE"
             tagged=""
           fi
           target=$(pnpm list -r --depth -1 --json | node -e "
@@ -126,25 +128,30 @@ jobs:
       # version bump to be allowed to run.
       - name: Refuse to republish an existing version
         if: ${{ !inputs.dry_run }}
+        env:
+          PKG_NAME: ${{ steps.version.outputs.name }}
+          PKG_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          name='${{ steps.version.outputs.name }}'
-          version='${{ steps.version.outputs.version }}'
-          encoded=$(node -p "encodeURIComponent('$name')")
+          encoded=$(node -p "encodeURIComponent(process.env.PKG_NAME)")
           status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization:' \
-            "https://registry.npmjs.org/$encoded/$version")
+            "https://registry.npmjs.org/$encoded/$PKG_VERSION")
           if [ "$status" = "200" ]; then
-            echo "::error::$name@$version is already on the registry. Bump the version first."
+            echo "::error::$PKG_NAME@$PKG_VERSION is already on the registry. Bump the version first."
             exit 1
           fi
-          echo "$name@$version is not published yet (registry returned $status)."
+          echo "$PKG_NAME@$PKG_VERSION is not published yet (registry returned $status)."
 
-      - name: Build and pack
+      - name: Check, build, and pack
+        env:
+          PKG_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
-          pnpm build
+          pnpm --filter "${PKG_NAME}..." typecheck
+          pnpm --filter "${PKG_NAME}..." test
+          pnpm --filter "${PKG_NAME}..." build
           mkdir -p "$GITHUB_WORKSPACE/release-artifacts"
-          pnpm --filter "${{ steps.version.outputs.name }}" pack \
+          pnpm --filter "$PKG_NAME" pack \
             --pack-destination "$GITHUB_WORKSPACE/release-artifacts"
       # Installing the tarball into a fresh consumer outside the working
       # directory is what catches an uninstallable package, and a green build
@@ -152,9 +159,18 @@ jobs:
       # that never got rewritten, which installs fine from the repo and fails
       # for the first stranger who runs npm install.
       - name: Install the tarball into a fresh consumer
+        env:
+          PKG_NAME: ${{ steps.version.outputs.name }}
+          PKG_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          tarball=$(ls "$GITHUB_WORKSPACE"/release-artifacts/*.tgz)
+          shopt -s nullglob
+          tarballs=("$GITHUB_WORKSPACE"/release-artifacts/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "::error::expected 1 tarball, found ${#tarballs[@]}"
+            exit 1
+          fi
+          tarball="${tarballs[0]}"
           if tar -xzOf "$tarball" package/package.json | grep -q '"\(workspace\|catalog\):'; then
             echo "::error::the tarball still names a workspace: or catalog: specifier"
             exit 1
@@ -163,19 +179,23 @@ jobs:
           echo '{"private":true,"type":"module"}' > "$consumer/package.json"
           cd "$consumer"
           npm install --ignore-scripts --no-audit --no-fund --no-package-lock "$tarball"
-          node -e "
-            const { existsSync } = require('node:fs');
-            const name = '${{ steps.version.outputs.name }}';
-            const installed = 'node_modules/' + name + '/package.json';
+          node -e '
+            const { existsSync } = require("node:fs");
+            const name = process.env.PKG_NAME;
+            const version = process.env.PKG_VERSION;
+            const installed = "node_modules/" + name + "/package.json";
             if (!existsSync(installed)) {
-              throw new Error(name + ' did not install into the consumer');
+              throw new Error(name + " did not install into the consumer");
             }
-            const manifest = require('./' + installed);
-            if (manifest.version !== '${{ steps.version.outputs.version }}') {
-              throw new Error('installed ' + manifest.version + ', expected ${{ steps.version.outputs.version }}');
+            const manifest = require("./" + installed);
+            if (manifest.version !== version) {
+              throw new Error("installed " + manifest.version + ", expected " + version);
             }
-            console.log('Installed ' + name + '@' + manifest.version + ' from the packed tarball');
-          "
+            console.log("Installed " + name + "@" + manifest.version + " from the packed tarball");
+          '
+          if [ "$PKG_NAME" = "wiretext" ]; then
+            ./node_modules/.bin/wiretext --help >/dev/null
+          fi
       # Publishing the packed tarball, never the working directory. No --access
       # flag; publishConfig decides, and npm access is package-level rather than
       # version-level.
@@ -187,7 +207,13 @@ jobs:
         if: ${{ !inputs.dry_run }}
         run: |
           set -euo pipefail
-          npm publish "$(ls "$GITHUB_WORKSPACE"/release-artifacts/*.tgz)" --provenance
+          shopt -s nullglob
+          tarballs=("$GITHUB_WORKSPACE"/release-artifacts/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "::error::expected 1 tarball, found ${#tarballs[@]}"
+            exit 1
+          fi
+          npm publish "${tarballs[0]}" --provenance
 
       # Proves anonymous consumers can reach the release, which a successful
       # publish does not prove on its own. No credentials exist on this runner -

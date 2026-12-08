@@ -1,7 +1,8 @@
 "use client";
 
-import posthog from "posthog-js";
 import { useEffect } from "react";
+
+import { trackException } from "@/lib/analytics";
 
 export default function RouteError({
   error,
@@ -11,7 +12,7 @@ export default function RouteError({
   reset: () => void;
 }) {
   useEffect(() => {
-    posthog.captureException(error);
+    trackException(error);
   }, [error]);
 
   return (

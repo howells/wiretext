@@ -1,15 +1,30 @@
 import type {
+  ArrowObject,
+  BoxObject,
+  ComponentObject,
   ComponentType,
+  ConnectorObject,
   GridSize,
   Layer,
   LayerId,
+  LineObject,
   NewWireObject,
   ObjectId,
+  TextObject,
   ToolType,
   Viewport,
   WireObject,
 } from "@wiretext/engine";
 import type { StoreApi } from "zustand";
+
+/** Distributive partial patch across wire-object variants, forbidding discriminant (`type`) overwrites. */
+export type WireObjectPatch =
+  | Partial<Omit<BoxObject, "type">>
+  | Partial<Omit<TextObject, "type">>
+  | Partial<Omit<LineObject, "type">>
+  | Partial<Omit<ArrowObject, "type">>
+  | Partial<Omit<ComponentObject, "type">>
+  | Partial<Omit<ConnectorObject, "type">>;
 
 export const MAX_HISTORY = 100;
 
@@ -140,7 +155,7 @@ export interface EditorActions {
   // History
   undo: () => void;
   ungroupSelection: () => void;
-  updateObject: (id: ObjectId, patch: Partial<WireObject>) => void;
+  updateObject: (id: ObjectId, patch: WireObjectPatch) => void;
   zoomViewport: (delta: number, centerX: number, centerY: number) => void;
 }
 

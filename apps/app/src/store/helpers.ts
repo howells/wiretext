@@ -1,7 +1,7 @@
 import type { LayerId, ObjectId, WireObject } from "@wiretext/engine";
 import { nanoid } from "nanoid";
 
-import type { EditorState, HistorySnapshot } from "./types";
+import type { EditorState, HistorySnapshot, WireObjectPatch } from "./types";
 import { MAX_HISTORY } from "./types";
 
 /**
@@ -88,20 +88,17 @@ export const remapGroupIds = (objs: WireObject[]): WireObject[] => {
 };
 
 /**
- * Merge a partial patch onto an object while keeping its concrete variant.
- *
- * The generic `T` binds to the object's actual union member at the call site,
- * so `patch` is `Partial<T>` of that same variant rather than
- * `Partial<WireObject>`. This is what lets `updateObject` narrow a patch to the
- * matched object's type and reject fields from a sibling variant — the `type`
- * discriminant is preserved because a patch can only ever carry `T`'s own keys.
+ * Merge a partial patch onto an object while preserving its `type` discriminant.
+ * Callers supply a {@link WireObjectPatch} (which omits `type`), and spreading
+ * `type: obj.type` last guarantees the variant cannot change at runtime.
  */
 export const mergePatch = <T extends WireObject>(
   obj: T,
-  patch: Partial<T>
+  patch: WireObjectPatch
 ): T => ({
   ...obj,
   ...patch,
+  type: obj.type,
 });
 
 /** Translate an object by a grid delta. Connectors derive position from their

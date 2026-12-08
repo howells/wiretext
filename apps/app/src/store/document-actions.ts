@@ -1,6 +1,5 @@
 import type { ObjectId } from "@wiretext/engine";
 import { BORDERLESS_COMPONENTS, hasRectBounds } from "@wiretext/engine";
-import { produce } from "immer";
 import { nanoid } from "nanoid";
 
 import { trackClearAll, trackObjectCreated } from "@/lib/analytics";
@@ -55,14 +54,14 @@ export const createObjectActions = (
         return state;
       }
       const idsToDelete = expandWithConnectors(new Set([id]), state.objects);
+      const nextSelection = new Set(state.selection);
+      for (const deleteId of idsToDelete) {
+        nextSelection.delete(deleteId);
+      }
       return {
         ...pushHistory(state),
         objects: removeObjectsAndOrphanedGroups(state.objects, idsToDelete),
-        selection: produce(state.selection, (draft) => {
-          for (const deleteId of idsToDelete) {
-            draft.delete(deleteId);
-          }
-        }),
+        selection: nextSelection,
       };
     });
   },

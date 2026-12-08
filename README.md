@@ -1,7 +1,5 @@
 # Wiretext
 
-[![CI](https://github.com/howells/wiretext/actions/workflows/ci.yml/badge.svg)](https://github.com/howells/wiretext/actions/workflows/ci.yml)
-
 Wiretext is a Unicode wireframe design tool for generating editable layouts as plain text. It turns structured JSON into ASCII/Unicode layouts that can be rendered in a terminal, opened in the web editor, or created through an MCP server.
 
 ![Wiretext demo](./wiretext-demo.gif)

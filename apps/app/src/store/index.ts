@@ -1,5 +1,4 @@
 import type { ObjectId } from "@wiretext/engine";
-import { enableMapSet } from "immer";
 import { nanoid } from "nanoid";
 import { create } from "zustand";
 
@@ -17,10 +16,6 @@ export type {
   EditorStore,
   HistorySnapshot,
 } from "./types";
-
-// selection is a Set held in immer-produced state, so Map/Set drafting must be
-// enabled once at module load.
-enableMapSet();
 
 const DEFAULT_LAYER_ID = nanoid();
 
