@@ -28,13 +28,13 @@ import {
   screenToGrid,
   shiftObjectsForRender,
 } from "@/lib/coordinates";
-import { useCharMetrics } from "@/lib/use-char-metrics";
+import { setHoverCoord } from "@/lib/hover-coord";
 import { useViewportGestures } from "@/lib/use-viewport-gestures";
 import { useEditorStore } from "@/store";
 import { hitTest } from "@/tools/select";
 
 interface CanvasProps {
-  onGridHover?: (col: number, row: number) => void;
+  metrics: CharMetrics | null;
   onMouseDown?: (col: number, row: number, e: ReactMouseEvent) => void;
   onMouseMove?: (col: number, row: number, e: ReactMouseEvent) => void;
   onMouseUp?: (col: number, row: number) => void;
@@ -168,17 +168,60 @@ const useWindowMouseUp = (
   }, []);
 };
 
-export const Canvas = ({
-  onMouseDown,
-  onMouseMove,
-  onMouseUp,
-  onGridHover,
-}: CanvasProps) => {
-  const metrics = useCharMetrics();
+const CanvasBackgroundViewport = ({
+  metrics,
+  originCol,
+  originRow,
+  text,
+}: {
+  metrics: CharMetrics;
+  originCol: number;
+  originRow: number;
+  text: string;
+}) => {
+  const viewport = useEditorStore((s) => s.viewport);
+  return (
+    <CanvasBackground
+      metrics={metrics}
+      originCol={originCol}
+      originRow={originRow}
+      text={text}
+      viewport={viewport}
+    />
+  );
+};
+
+/** Isolates full-grid composition from viewport, selection, marquee, and snapGuide updates. */
+const CanvasTextLayer = ({ metrics }: { metrics: CharMetrics }) => {
   const objects = useEditorStore((s) => s.objects);
   const layers = useEditorStore((s) => s.layers);
   const draft = useEditorStore((s) => s.draft);
   const gridSize = useEditorStore((s) => s.gridSize);
+
+  const { originCol, originRow, text } = composeCanvasText(
+    objects,
+    draft,
+    gridSize,
+    layers
+  );
+
+  return (
+    <CanvasBackgroundViewport
+      metrics={metrics}
+      originCol={originCol}
+      originRow={originRow}
+      text={text}
+    />
+  );
+};
+
+export const Canvas = ({
+  metrics,
+  onMouseDown,
+  onMouseMove,
+  onMouseUp,
+}: CanvasProps) => {
+  const objects = useEditorStore((s) => s.objects);
   const viewport = useEditorStore((s) => s.viewport);
   const selection = useEditorStore((s) => s.selection);
   const marquee = useEditorStore((s) => s.marquee);
@@ -192,13 +235,6 @@ export const Canvas = ({
     row: 0,
   });
   useWindowMouseUp(draggingRef, lastGridPointRef, onMouseUp);
-
-  const { originCol, originRow, text } = composeCanvasText(
-    objects,
-    draft,
-    gridSize,
-    layers
-  );
 
   const getGridPoint = (e: ReactMouseEvent) =>
     getGridPointFrom(e, overlayRef.current, viewport, metrics);
@@ -224,7 +260,7 @@ export const Canvas = ({
     if (pt) {
       lastGridPointRef.current = pt;
       onMouseMove?.(pt.col, pt.row, e);
-      onGridHover?.(pt.col, pt.row);
+      setHoverCoord(pt.col, pt.row);
     }
   };
 
@@ -261,13 +297,7 @@ export const Canvas = ({
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-bg">
-      <CanvasBackground
-        metrics={metrics}
-        originCol={originCol}
-        originRow={originRow}
-        text={text}
-        viewport={viewport}
-      />
+      <CanvasTextLayer metrics={metrics} />
 
       {/* Selection overlays + resize handles + endpoint handles */}
       <SelectionOverlay endpoints={endpointHandles} rects={selectionRects} />

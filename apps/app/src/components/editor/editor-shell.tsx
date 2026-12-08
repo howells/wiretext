@@ -243,11 +243,11 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
   const { onMouseDown, onMouseMove, onMouseUp, cursor } = useCanvasEvents();
   const objects = useEditorStore((s) => s.objects);
   const metrics = useCharMetrics();
-  const [hoverCoord, setHoverCoord] = useState({ col: 0, row: 0 });
   const [exportOpen, setExportOpen] = useState(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [shareMsg, setShareMsg] = useState("");
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
   const toggleExport = () => {
     setExportOpen((v) => !v);
@@ -282,14 +282,23 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
 
   useEffect(() => subscribeShortUrlReset(shortUrlActive), []);
 
-  const handleGridHover = (col: number, row: number) => {
-    setHoverCoord({ col, row });
-  };
+  useEffect(
+    () => () => {
+      if (shareTimerRef.current !== null) {
+        clearTimeout(shareTimerRef.current);
+      }
+    },
+    []
+  );
 
   const showCopiedMessage = () => {
     setShareMsg("URL copied!");
-    setTimeout(() => {
+    if (shareTimerRef.current !== null) {
+      clearTimeout(shareTimerRef.current);
+    }
+    shareTimerRef.current = setTimeout(() => {
       setShareMsg("");
+      shareTimerRef.current = null;
     }, 2000);
   };
 
@@ -309,7 +318,7 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
 
         <div className="relative flex-1" ref={canvasAreaRef} style={{ cursor }}>
           <Canvas
-            onGridHover={handleGridHover}
+            metrics={metrics}
             onMouseDown={onMouseDown}
             onMouseMove={onMouseMove}
             onMouseUp={onMouseUp}
@@ -336,7 +345,7 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
         <InspectorSidebar />
       </div>
 
-      <StatusBar hoverCol={hoverCoord.col} hoverRow={hoverCoord.row} />
+      <StatusBar />
       <ExportDialog
         onClose={() => {
           setExportOpen(false);

@@ -8,7 +8,12 @@ export const useCharMetrics = (): CharMetrics | null => {
   const probeRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
+    let active = true;
+
     const measure = () => {
+      if (!active) {
+        return;
+      }
       if (!probeRef.current) {
         const span = document.createElement("span");
         span.style.position = "absolute";
@@ -23,10 +28,11 @@ export const useCharMetrics = (): CharMetrics | null => {
       }
 
       const rect = probeRef.current.getBoundingClientRect();
-      setMetrics({
-        charWidth: rect.width,
-        lineHeight: rect.height,
-      });
+      setMetrics((prev) =>
+        prev && prev.charWidth === rect.width && prev.lineHeight === rect.height
+          ? prev
+          : { charWidth: rect.width, lineHeight: rect.height }
+      );
     };
 
     measure();
@@ -34,8 +40,26 @@ export const useCharMetrics = (): CharMetrics | null => {
       measure();
     });
     observer.observe(document.documentElement);
+
+    const fontSet = document.fonts as FontFaceSet | undefined;
+    const handleFontsLoaded = () => {
+      measure();
+    };
+    if (fontSet) {
+      fontSet.addEventListener("loadingdone", handleFontsLoaded);
+      const waitForFonts = async () => {
+        await fontSet.ready;
+        measure();
+      };
+      void waitForFonts();
+    }
+
     return () => {
+      active = false;
       observer.disconnect();
+      if (fontSet) {
+        fontSet.removeEventListener("loadingdone", handleFontsLoaded);
+      }
       if (probeRef.current) {
         probeRef.current.remove();
         probeRef.current = null;

@@ -88,10 +88,9 @@ const FormatTabs = ({
 export const ExportDialog = ({ open, onClose }: ExportDialogProps) => {
   const objects = useEditorStore((s) => s.objects);
   const layers = useEditorStore((s) => s.layers);
-  const { objects: exportObjects, gridSize: exportGridSize } = prepareForExport(
-    objects,
-    1
-  );
+  const { objects: exportObjects, gridSize: exportGridSize } = open
+    ? prepareForExport(objects, 1)
+    : { gridSize: { cols: 0, rows: 0 }, objects: [] };
   const [format, setFormat] = useState<ExportFormat>("text");
   const [copied, setCopied] = useState(false);
 

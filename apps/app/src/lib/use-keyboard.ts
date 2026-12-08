@@ -2,7 +2,7 @@
 
 import type { ToolType } from "@wiretext/engine";
 import { getEffectiveGridSize } from "@wiretext/engine";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import {
   composeSelectionToText,
@@ -275,8 +275,15 @@ const handleToggleSnap = (e: KeyboardEvent, key: string): boolean => {
  *   p                      toggle sidebar    ;   toggle snapping
  */
 export const useKeyboard = (onToggleExport?: () => void) => {
+  const handleToggleExport = useEffectEvent((ev: KeyboardEvent, k: string) =>
+    handleExport(ev, k, onToggleExport)
+  );
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]") !== null) {
+        return;
+      }
       const { target } = e;
       if (target instanceof HTMLElement) {
         const isFormTag =
@@ -304,7 +311,7 @@ export const useKeyboard = (onToggleExport?: () => void) => {
         handleDuplicate,
         handleZOrder,
         handleArrowKeys,
-        (ev, k) => handleExport(ev, k, onToggleExport),
+        handleToggleExport,
         handleEscape,
         handleToggleSidebar,
         handleToggleSnap,
@@ -321,5 +328,5 @@ export const useKeyboard = (onToggleExport?: () => void) => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onToggleExport]);
+  }, []);
 };

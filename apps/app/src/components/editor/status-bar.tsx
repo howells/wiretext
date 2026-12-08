@@ -4,14 +4,11 @@ import { COMPONENT_BY_TYPE } from "@wiretext/engine";
 import Link from "next/link";
 
 import { version } from "@/../package.json";
+import { useHoverCoord } from "@/lib/hover-coord";
 import { useEditorStore } from "@/store";
 
-interface StatusBarProps {
-  hoverCol: number;
-  hoverRow: number;
-}
-
-export const StatusBar = ({ hoverCol, hoverRow }: StatusBarProps) => {
+export const StatusBar = () => {
+  const { col: hoverCol, row: hoverRow } = useHoverCoord();
   const activeTool = useEditorStore((s) => s.activeTool);
   const objects = useEditorStore((s) => s.objects);
   const viewport = useEditorStore((s) => s.viewport);
