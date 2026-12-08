@@ -1,47 +1,25 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
-  addPadding,
   compose,
   computeRenderGridSize,
+  DEFAULT_BASE_URL,
   encodeDocument,
-  fillDefaults,
   gridToString,
   LAYOUT_GUIDE,
-  resolveLayers,
+  postShareDocument,
+  prepareDocument,
 } from "@wiretext/engine";
-import { layerSchema, validatedObjectsSchema } from "@wiretext/schemas";
+import {
+  componentTypeSchema,
+  layerSchema,
+  validatedObjectsSchema,
+} from "@wiretext/schemas";
 import { z } from "zod";
 
 import packageJson from "../package.json";
 
-/** Production Wiretext host. create_wireframe's optional `baseUrl` overrides it per call. */
-const BASE_URL = "https://wiretext.app";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const tryParseJson = async (res: Response): Promise<unknown> => {
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
-};
-
-const getErrorMessage = (body: unknown): string | undefined => {
-  if (isRecord(body) && typeof body.error === "string") {
-    return body.error;
-  }
-  return undefined;
-};
-
-const parseShareResponse = (body: unknown): { url: string } => {
-  if (isRecord(body) && typeof body.url === "string") {
-    return { url: body.url };
-  }
-  throw new Error("Malformed share response: missing url");
-};
+const COMPONENT_TYPES_LIST = componentTypeSchema.options.join(", ");
 
 // Version is read from package.json so the MCP handshake advertises the exact
 // published release, with no second place to keep in sync on a version bump.
@@ -59,7 +37,7 @@ server.registerTool(
   {
     description: `Generate an editable Wiretext URL from wire objects. Returns a short URL (e.g. https://wiretext.app/w/abc12345) that opens in the Wiretext editor for further editing.
 
-Object types: box, text, line, arrow, connector, component (button, input, select, checkbox, radio, table, modal, browser, card, navbar, tabs, progress, icon, image, divider, toggle, alert, breadcrumb, avatar, list, stepper, rating, skeleton).
+Object types: box, text, line, arrow, connector, component (${COMPONENT_TYPES_LIST}).
 
 Most fields have sensible defaults — only 'type' is required for a box.
 
@@ -68,7 +46,7 @@ ${LAYOUT_GUIDE}`,
       baseUrl: z
         .string()
         .optional()
-        .describe(`Base URL for the editor (default: ${BASE_URL})`),
+        .describe(`Base URL for the editor (default: ${DEFAULT_BASE_URL})`),
       layers: z
         .array(layerSchema)
         .optional()
@@ -82,31 +60,15 @@ ${LAYOUT_GUIDE}`,
   },
   async ({ objects, layers: userLayers, baseUrl }) => {
     try {
-      const { objects: filled, layer: defaultLayer } = fillDefaults(objects);
-      const { objects: resolved, layers } = resolveLayers(
-        filled,
-        defaultLayer,
+      const { objects: finalObjects, layers } = prepareDocument(
+        objects,
         userLayers
       );
-      const finalObjects = addPadding(resolved, 1);
       const encoded = encodeDocument(finalObjects, layers);
-      const target = baseUrl ?? BASE_URL;
-
-      const res = await fetch(`${target}/api/share`, {
-        body: JSON.stringify({ data: encoded }),
-        headers: { "Content-Type": "application/json" },
-        method: "POST",
-      });
-
-      if (!res.ok) {
-        const body = await tryParseJson(res);
-        throw new Error(
-          `Share API error (${res.status}): ${getErrorMessage(body) ?? res.statusText}`
-        );
-      }
-
-      const body = await tryParseJson(res);
-      const { url } = parseShareResponse(body);
+      const { url } = await postShareDocument(
+        baseUrl ?? DEFAULT_BASE_URL,
+        encoded
+      );
       return { content: [{ text: url, type: "text" as const }] };
     } catch (error) {
       return {
@@ -145,13 +107,10 @@ ${LAYOUT_GUIDE}`,
   },
   ({ objects, layers: userLayers }) => {
     try {
-      const { objects: filled, layer: defaultLayer } = fillDefaults(objects);
-      const { objects: resolved, layers } = resolveLayers(
-        filled,
-        defaultLayer,
+      const { objects: finalObjects, layers } = prepareDocument(
+        objects,
         userLayers
       );
-      const finalObjects = addPadding(resolved, 1);
       const gridSize = computeRenderGridSize(finalObjects);
       const grid = compose(finalObjects, gridSize, layers);
       return { content: [{ text: gridToString(grid), type: "text" }] };

@@ -1,9 +1,14 @@
-import { validateContentWidth } from "@wiretext/engine";
-import { layerSchema, wireObjectSchema } from "@wiretext/schemas";
+import {
+  decodeDocument,
+  DEFAULT_BASE_URL,
+  normalizeBaseUrl,
+  ShareClientError,
+} from "@wiretext/engine";
+import { layerSchema, validatedObjectsSchema } from "@wiretext/schemas";
+import type { wireObjectSchema } from "@wiretext/schemas";
 import { z } from "zod";
 
-/** Production Wiretext host. Overridden per-invocation by `--base-url`. */
-export const DEFAULT_BASE_URL = "https://wiretext.app";
+export { DEFAULT_BASE_URL } from "@wiretext/engine";
 
 // Regex patterns for input hardening, kept at module scope so they compile
 // once instead of on every call. Control characters (null bytes, escape
@@ -65,29 +70,18 @@ export const validateFilePath = (filePath: string): void => {
 };
 
 /**
- * Guard `--base-url` before it is used to build request URLs. Requires a
- * well-formed http(s) URL and forbids an embedded query or fragment, so the
- * value cannot graft attacker-controlled params onto the `/api/share` request.
+ * Guard `--base-url` before it is used to build request URLs. Delegates to
+ * `@wiretext/engine`'s {@link normalizeBaseUrl} and returns the normalized origin
+ * (no trailing slash).
  */
-export const validateBaseUrl = (baseUrl: string): void => {
-  let parsed: URL;
+export const validateBaseUrl = (baseUrl: string): string => {
   try {
-    parsed = new URL(baseUrl);
-  } catch {
+    return normalizeBaseUrl(baseUrl);
+  } catch (error) {
+    const message =
+      error instanceof ShareClientError ? error.message : String(error);
     throw new CliError(
-      `Invalid --base-url: "${baseUrl}" is not a valid URL`,
-      "INVALID_ARGUMENT"
-    );
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new CliError(
-      "Invalid --base-url: must use http or https protocol",
-      "INVALID_ARGUMENT"
-    );
-  }
-  if (parsed.search || parsed.hash) {
-    throw new CliError(
-      "Invalid --base-url: must not contain query string or fragment",
+      message.replace("Invalid base URL", "Invalid --base-url"),
       "INVALID_ARGUMENT"
     );
   }
@@ -95,18 +89,30 @@ export const validateBaseUrl = (baseUrl: string): void => {
 
 /**
  * Guard `--hash`, which accepts either a full editor URL or a bare encoded
- * fragment. Rejects control characters, then strips any leading `...#` and
- * checks the remaining fragment carries no `?`/`#` of its own — blocking
- * query/param smuggling into the shared payload.
+ * fragment. Rejects empty values, control characters, and embedded `?`/`#`
+ * after the fragment separator.
  */
 export const validateHashValue = (hash: string): void => {
+  if (hash.length === 0) {
+    throw new CliError(
+      "Invalid --hash: value cannot be empty",
+      "INVALID_ARGUMENT"
+    );
+  }
   if (CONTROL_CHARS_RE.test(hash)) {
     throw new CliError(
       "Invalid --hash: contains control characters",
       "INVALID_ARGUMENT"
     );
   }
-  if (QUERY_OR_HASH_RE.test(hash.replace(HASH_FRAGMENT_PREFIX_RE, ""))) {
+  const fragment = hash.replace(HASH_FRAGMENT_PREFIX_RE, "");
+  if (fragment.length === 0) {
+    throw new CliError(
+      "Invalid --hash: fragment cannot be empty",
+      "INVALID_ARGUMENT"
+    );
+  }
+  if (QUERY_OR_HASH_RE.test(fragment)) {
     throw new CliError(
       "Invalid --hash: contains embedded query params",
       "INVALID_ARGUMENT"
@@ -114,25 +120,25 @@ export const validateHashValue = (hash: string): void => {
   }
 };
 
+/** Validate `--hash`, extract its encoded fragment, and verify it decodes as a Wiretext document. */
+export const extractValidHash = (
+  hash: string
+): { encoded: string; objectCount: number } => {
+  validateHashValue(hash);
+  const encoded = hash.includes("#") ? (hash.split("#")[1] ?? "") : hash;
+  const decoded = decodeDocument(encoded);
+  if (!decoded) {
+    throw new CliError(
+      "Invalid --hash: payload is not a valid encoded Wiretext document",
+      "INVALID_INPUT"
+    );
+  }
+  return { encoded, objectCount: decoded.objects.length };
+};
+
 // ---------------------------------------------------------------------------
 // Input parsing & validation
 // ---------------------------------------------------------------------------
-
-const objectsArraySchema = z.array(wireObjectSchema).superRefine((arr, ctx) => {
-  for (let i = 0; i < arr.length; i += 1) {
-    const item = arr[i];
-    if (!item) {
-      continue;
-    }
-    for (const err of validateContentWidth(item)) {
-      ctx.addIssue({
-        code: "custom",
-        message: err.message,
-        path: [i, ...err.path],
-      });
-    }
-  }
-});
 
 export interface ParsedInput {
   layers?: z.infer<typeof layerSchema>[];
@@ -156,7 +162,7 @@ export const parseInput = (raw: string): ParsedInput => {
     );
   }
 
-  const result = objectsArraySchema.safeParse(arr);
+  const result = validatedObjectsSchema.safeParse(arr);
   if (!result.success) {
     const issues = result.error.issues.map((i) => {
       const path =
@@ -170,11 +176,18 @@ export const parseInput = (raw: string): ParsedInput => {
 
   let layers: z.infer<typeof layerSchema>[] | undefined;
   const rawLayers = source?.layers;
-  if (Array.isArray(rawLayers)) {
+  if (rawLayers !== undefined) {
     const layerResult = z.array(layerSchema).safeParse(rawLayers);
-    if (layerResult.success) {
-      layers = layerResult.data;
+    if (!layerResult.success) {
+      const issues = layerResult.error.issues.map(
+        (i) => `  - layers.${i.path.map(String).join(".")}: ${i.message}`
+      );
+      throw new CliError(
+        `Invalid layers:\n${issues.join("\n")}`,
+        "INVALID_INPUT"
+      );
     }
+    layers = layerResult.data;
   }
 
   return { layers, objects: result.data };

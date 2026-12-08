@@ -60,6 +60,15 @@ export { BORDERLESS_COMPONENTS, getComponentMinWidth } from "./min-width";
 // Padding
 export { addPadding, prepareForExport, shiftObjects } from "./padding";
 // Sharing
+export {
+  DEFAULT_BASE_URL,
+  normalizeBaseUrl,
+  postShareDocument,
+  prepareDocument,
+  ShareClientError,
+  validateShareUrl,
+} from "./share-client";
+export type { ShareClientErrorKind } from "./share-client";
 export type { DecodedDocument, DocumentV2 } from "./sharing";
 export { decodeDocument, encodeDocument } from "./sharing";
 export type {

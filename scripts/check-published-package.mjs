@@ -23,11 +23,17 @@ const TIMEOUT_MS = 15 * 60 * 1000;
 const INTERVAL_MS = 15 * 1000;
 const deadline = Date.now() + TIMEOUT_MS;
 
+const FETCH_TIMEOUT_MS = 30_000;
+const NPM_INSTALL_TIMEOUT_MS = 120_000;
+
 // Fetch sends no npm credentials: success proves anonymous access to this exact release.
 const url = `https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`;
 let published;
 for (;;) {
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
   if (response.ok) {
     published = await response.json();
     break;
@@ -70,7 +76,7 @@ try {
           "--no-package-lock",
           `${name}@${version}`,
         ],
-        { cwd: consumerRoot, stdio: "pipe" }
+        { cwd: consumerRoot, stdio: "pipe", timeout: NPM_INSTALL_TIMEOUT_MS }
       );
       break;
     } catch (error) {

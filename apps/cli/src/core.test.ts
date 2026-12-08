@@ -1,7 +1,9 @@
+import { encodeDocument, prepareDocument } from "@wiretext/engine";
 import { describe, expect, it } from "vitest";
 
 import {
   CliError,
+  extractValidHash,
   parseArgs,
   parseInput,
   validateBaseUrl,
@@ -104,9 +106,19 @@ describe("validateBaseUrl", () => {
       validateBaseUrl("https://x.com#frag");
     }, "INVALID_ARGUMENT");
   });
+
+  it("strips trailing slash and rejects paths or credentials", () => {
+    expect(validateBaseUrl("https://x.com/")).toBe("https://x.com");
+    expectCliError(() => {
+      validateBaseUrl("https://user:pass@x.com");
+    }, "INVALID_ARGUMENT");
+    expectCliError(() => {
+      validateBaseUrl("https://x.com/path");
+    }, "INVALID_ARGUMENT");
+  });
 });
 
-describe("validateHashValue", () => {
+describe("validateHashValue / extractValidHash", () => {
   it("accepts a bare fragment", () => {
     expect(() => {
       validateHashValue("abc123");
@@ -117,6 +129,27 @@ describe("validateHashValue", () => {
     expect(() => {
       validateHashValue("https://wiretext.app/#abc");
     }).not.toThrow();
+  });
+
+  it("rejects empty hash or empty URL fragment", () => {
+    expectCliError(() => {
+      validateHashValue("");
+    }, "INVALID_ARGUMENT");
+    expectCliError(() => {
+      validateHashValue("https://wiretext.app/#");
+    }, "INVALID_ARGUMENT");
+  });
+
+  it("extracts and decodes a valid hash payload, rejecting garbage", () => {
+    const { objects, layers } = prepareDocument([{ type: "box" }]);
+    const encoded = encodeDocument(objects, layers);
+    expect(extractValidHash(`https://wiretext.app/#${encoded}`)).toEqual({
+      encoded,
+      objectCount: 1,
+    });
+    expectCliError(() => {
+      extractValidHash("not-a-valid-wiretext-doc");
+    }, "INVALID_INPUT");
   });
 
   it("throws INVALID_ARGUMENT on control characters", () => {
@@ -226,6 +259,19 @@ describe("parseInput", () => {
   it("throws INVALID_INPUT on a schema-invalid object", () => {
     expectCliError(
       () => parseInput(JSON.stringify([{ type: "not-a-real-type" }])),
+      "INVALID_INPUT"
+    );
+  });
+
+  it("throws INVALID_INPUT when layers is malformed instead of silently dropping it", () => {
+    expectCliError(
+      () =>
+        parseInput(JSON.stringify({ layers: "bad", objects: [validObject] })),
+      "INVALID_INPUT"
+    );
+    expectCliError(
+      () =>
+        parseInput(JSON.stringify({ layers: [{}], objects: [validObject] })),
       "INVALID_INPUT"
     );
   });

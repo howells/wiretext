@@ -2,14 +2,15 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 import {
-  addPadding,
   compose,
   computeRenderGridSize,
   encodeDocument,
-  fillDefaults,
   gridToString,
   LAYOUT_GUIDE,
-  resolveLayers,
+  postShareDocument,
+  prepareDocument,
+  ShareClientError,
+  validateShareUrl,
 } from "@wiretext/engine";
 import { layerSchema, wireObjectSchema } from "@wiretext/schemas";
 import { z } from "zod";
@@ -17,12 +18,11 @@ import { z } from "zod";
 import {
   CliError,
   DEFAULT_BASE_URL,
-  isRecord,
+  extractValidHash,
   parseArgs,
   parseInput,
   validateBaseUrl,
   validateFilePath,
-  validateHashValue,
 } from "./core";
 
 // ---------------------------------------------------------------------------
@@ -122,15 +122,26 @@ const copyToClipboard = (text: string): boolean => {
   }
 };
 
+const WIN32_CMD_METACHARS_RE = /[&|<>^%"]/u;
+
 const openInBrowser = (url: string): boolean => {
   try {
+    const safeUrl = validateShareUrl(url);
     const { platform } = process;
     if (platform === "darwin") {
-      execFileSync("/usr/bin/open", [url]);
+      execFileSync("/usr/bin/open", [safeUrl]);
     } else if (platform === "win32") {
-      execFileSync("C:\\Windows\\System32\\cmd.exe", ["/c", "start", "", url]);
+      if (WIN32_CMD_METACHARS_RE.test(safeUrl)) {
+        return false;
+      }
+      execFileSync("C:\\Windows\\System32\\cmd.exe", [
+        "/c",
+        "start",
+        "",
+        safeUrl,
+      ]);
     } else {
-      execFileSync("/usr/bin/xdg-open", [url]);
+      execFileSync("/usr/bin/xdg-open", [safeUrl]);
     }
     return true;
   } catch {
@@ -139,68 +150,28 @@ const openInBrowser = (url: string): boolean => {
 };
 
 // ---------------------------------------------------------------------------
-// Share API client — POST helpers and response parsing
+// Share API client
 // ---------------------------------------------------------------------------
 
-const tryParseJson = async (res: Response): Promise<unknown> => {
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
+const SHARE_ERROR_CODE: Record<ShareClientError["kind"], string> = {
+  api: "SHARE_FAILED",
+  invalid_url: "INVALID_ARGUMENT",
+  malformed: "SHARE_FAILED",
+  network: "NETWORK_ERROR",
 };
 
-const getErrorMessage = (body: unknown): string | undefined => {
-  if (isRecord(body) && typeof body.error === "string") {
-    return body.error;
-  }
-  return undefined;
-};
-
-const parseShareResponse = (body: unknown): { id: string; url: string } => {
-  if (
-    isRecord(body) &&
-    typeof body.id === "string" &&
-    typeof body.url === "string"
-  ) {
-    return { id: body.id, url: body.url };
-  }
-  throw new Error("Malformed share response: missing id or url");
-};
-
-/**
- * POST an encoded document to the share API and return its short id + URL.
- * A transport failure (DNS/offline/refused connection) throws NETWORK_ERROR; a
- * non-2xx response throws SHARE_FAILED with the API's own `error` field when
- * present, falling back to the HTTP status text; a 2xx body missing `id`/`url`
- * is treated as malformed ({@link parseShareResponse}).
- */
 const postShare = async (
   baseUrl: string,
   data: string
 ): Promise<{ id: string; url: string }> => {
-  let res: Response;
   try {
-    res = await fetch(`${baseUrl}/api/share`, {
-      body: JSON.stringify({ data }),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-    });
-  } catch {
-    throw new CliError(
-      `Could not reach the Wiretext API at ${baseUrl}`,
-      "NETWORK_ERROR"
-    );
+    return await postShareDocument(baseUrl, data);
+  } catch (error) {
+    if (error instanceof ShareClientError) {
+      throw new CliError(error.message, SHARE_ERROR_CODE[error.kind]);
+    }
+    throw error;
   }
-  if (!res.ok) {
-    const body = await tryParseJson(res);
-    throw new CliError(
-      `Share failed (${res.status}): ${getErrorMessage(body) ?? res.statusText}`,
-      "SHARE_FAILED"
-    );
-  }
-  const body = await tryParseJson(res);
-  return parseShareResponse(body);
 };
 
 // ---------------------------------------------------------------------------
@@ -258,44 +229,33 @@ const cmdCreate = (
 ): void => {
   const raw = readInput(filePath);
   const { objects: minimal, layers: userLayers } = parseInput(raw);
-  const { objects: filled, layer: defaultLayer } = fillDefaults(minimal);
-  const { objects: resolved, layers } = resolveLayers(
-    filled,
-    defaultLayer,
-    userLayers
-  );
-  const objects = addPadding(resolved, 1);
+  const { objects, layers } = prepareDocument(minimal, userLayers);
   const encoded = encodeDocument(objects, layers);
   const url = `${options.baseUrl}/#${encoded}`;
   emitUrl(options.mode, url, "URL", options);
+};
+
+const resolveSharePayload = (
+  filePath: string | undefined,
+  hash: string | undefined
+): { encoded: string; objectCount: number } => {
+  if (hash === undefined) {
+    const raw = readInput(filePath);
+    const { objects: minimal, layers: userLayers } = parseInput(raw);
+    const { objects, layers } = prepareDocument(minimal, userLayers);
+    return {
+      encoded: encodeDocument(objects, layers),
+      objectCount: minimal.length,
+    };
+  }
+  return extractValidHash(hash);
 };
 
 const cmdShare = async (
   filePath: string | undefined,
   options: ShareCommandOptions
 ): Promise<void> => {
-  let encoded: string;
-  let objectCount: number | undefined;
-
-  if (options.hash !== undefined && options.hash !== "") {
-    validateHashValue(options.hash);
-    const hashValue = options.hash.includes("#")
-      ? (options.hash.split("#")[1] ?? "")
-      : options.hash;
-    encoded = hashValue;
-  } else {
-    const raw = readInput(filePath);
-    const { objects: minimal, layers: userLayers } = parseInput(raw);
-    objectCount = minimal.length;
-    const { objects: filled, layer: defaultLayer } = fillDefaults(minimal);
-    const { objects: resolved, layers } = resolveLayers(
-      filled,
-      defaultLayer,
-      userLayers
-    );
-    const objects = addPadding(resolved, 1);
-    encoded = encodeDocument(objects, layers);
-  }
+  const { encoded, objectCount } = resolveSharePayload(filePath, options.hash);
 
   // --dry-run runs the full encode/validate pipeline but stops before the POST,
   // reporting encoded byte size and object count so callers can vet input
@@ -305,15 +265,13 @@ const cmdShare = async (
       emitJson({
         dryRun: true,
         encodedBytes: encoded.length,
-        objectCount: objectCount ?? null,
+        objectCount,
         ok: true,
         valid: true,
       });
     } else {
-      const countMsg =
-        objectCount === undefined ? "" : `, ${objectCount} object(s)`;
       console.log(
-        `Dry run: valid input${countMsg}, ${encoded.length} bytes encoded. No URL created.`
+        `Dry run: valid input, ${objectCount} object(s), ${encoded.length} bytes encoded. No URL created.`
       );
     }
     return;
@@ -329,13 +287,7 @@ const cmdRender = (
 ): void => {
   const raw = readInput(filePath);
   const { objects: minimal, layers: userLayers } = parseInput(raw);
-  const { objects: filled, layer: defaultLayer } = fillDefaults(minimal);
-  const { objects: resolved, layers } = resolveLayers(
-    filled,
-    defaultLayer,
-    userLayers
-  );
-  const objects = addPadding(resolved, 1);
+  const { objects, layers } = prepareDocument(minimal, userLayers);
   const gridSize = computeRenderGridSize(objects);
   const grid = compose(objects, gridSize, layers);
   const ascii = gridToString(grid);
@@ -474,12 +426,13 @@ const main = async (): Promise<void> => {
     process.exit(0);
   }
 
-  if (parsed.baseUrl !== DEFAULT_BASE_URL) {
-    validateBaseUrl(parsed.baseUrl);
-  }
+  const baseUrl =
+    parsed.baseUrl === DEFAULT_BASE_URL
+      ? DEFAULT_BASE_URL
+      : validateBaseUrl(parsed.baseUrl);
 
   const cmdOptions: CommandOptions = {
-    baseUrl: parsed.baseUrl,
+    baseUrl,
     copy: parsed.shouldCopy,
     mode,
     open: parsed.shouldOpen,
