@@ -321,58 +321,6 @@ export const getResizeHandle = (
 export const getResizeCursor = (handle: ResizeHandle): string =>
   HANDLE_CURSORS[handle];
 
-/** Get the bounding rect for any object in grid coordinates */
-const getLocalObjectBounds = (
-  obj: WireObject,
-  allObjects?: readonly WireObject[]
-) => {
-  switch (obj.type) {
-    case "box":
-    case "component": {
-      return {
-        col: obj.position.col,
-        height: obj.height,
-        row: obj.position.row,
-        width: obj.width,
-      };
-    }
-    case "text": {
-      const lines = obj.content.split("\n");
-      return {
-        col: obj.position.col,
-        height: lines.length || 1,
-        row: obj.position.row,
-        width: Math.max(...lines.map((l) => l.length), 1),
-      };
-    }
-    case "line":
-    case "arrow": {
-      const minCol = Math.min(obj.position.col, obj.endPosition.col);
-      const minRow = Math.min(obj.position.row, obj.endPosition.row);
-      return {
-        col: minCol,
-        height: Math.max(obj.position.row, obj.endPosition.row) - minRow + 1,
-        row: minRow,
-        width: Math.max(obj.position.col, obj.endPosition.col) - minCol + 1,
-      };
-    }
-    case "connector": {
-      if (allObjects) {
-        return getConnectorBounds(obj, allObjects);
-      }
-      return {
-        col: obj.position.col,
-        height: 1,
-        row: obj.position.row,
-        width: 1,
-      };
-    }
-    default: {
-      return { col: 0, height: 0, row: 0, width: 0 };
-    }
-  }
-};
-
 /** Check if an object's bounds intersect with a marquee rectangle */
 export const objectIntersectsRect = (
   obj: WireObject,
@@ -382,7 +330,10 @@ export const objectIntersectsRect = (
   maxRow: number,
   allObjects?: readonly WireObject[]
 ): boolean => {
-  const b = getLocalObjectBounds(obj, allObjects);
+  const b =
+    obj.type === "connector" && allObjects
+      ? getConnectorBounds(obj, allObjects)
+      : getObjectBounds(obj);
   return (
     b.col < maxCol &&
     b.col + b.width > minCol &&

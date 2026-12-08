@@ -5,10 +5,9 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { useEditorStore } from "@/store";
-import { arrowTool } from "@/tools/arrow";
 import { boxTool } from "@/tools/box";
 import { connectorTool } from "@/tools/connector";
-import { lineTool } from "@/tools/line";
+import { arrowTool, lineTool } from "@/tools/line";
 import { getHoveredHandle, getResizeCursor, selectTool } from "@/tools/select";
 import { textTool } from "@/tools/text";
 import type { ToolHandler } from "@/tools/types";

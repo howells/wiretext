@@ -4,7 +4,11 @@ import type {
   Viewport,
   WireObject,
 } from "@wiretext/engine";
-import { getConnectorBounds, getObjectBounds } from "@wiretext/engine";
+import {
+  getConnectorBounds,
+  getObjectBounds,
+  shiftObjects,
+} from "@wiretext/engine";
 
 // The single boundary between screen pixels and the grid. Everything downstream
 // (hit-testing, tools, the store) works in integer col/row cells; these two
@@ -61,25 +65,11 @@ export const shiftObjectsForRender = (
   if (oCol >= 0 && oRow >= 0) {
     return { originCol: 0, originRow: 0, renderObjects: objects };
   }
-  const dCol = -oCol;
-  const dRow = -oRow;
-  const shifted = objects.map((obj) => {
-    const s = {
-      ...obj,
-      position: { col: obj.position.col + dCol, row: obj.position.row + dRow },
-    };
-    if ((s.type === "line" || s.type === "arrow") && "endPosition" in obj) {
-      return {
-        ...s,
-        endPosition: {
-          col: obj.endPosition.col + dCol,
-          row: obj.endPosition.row + dRow,
-        },
-      };
-    }
-    return s;
-  }) as WireObject[];
-  return { originCol: oCol, originRow: oRow, renderObjects: shifted };
+  return {
+    originCol: oCol,
+    originRow: oRow,
+    renderObjects: shiftObjects(objects, -oCol, -oRow),
+  };
 };
 
 /**

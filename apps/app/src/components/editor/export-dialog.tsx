@@ -2,8 +2,9 @@
 
 import { prepareForExport } from "@wiretext/engine";
 import type { GridSize, Layer, WireObject } from "@wiretext/engine";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useState } from "react";
 
+import { ModalDialog } from "@/components/editor/modal-dialog";
 import { trackExport } from "@/lib/analytics";
 import {
   composeToGitHub,
@@ -94,11 +95,6 @@ export const ExportDialog = ({ open, onClose }: ExportDialogProps) => {
   const [format, setFormat] = useState<ExportFormat>("text");
   const [copied, setCopied] = useState(false);
 
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const closeFromBackdrop = useEffectEvent(() => {
-    onClose();
-  });
-
   const getOutput = () =>
     buildOutput(format, exportObjects, exportGridSize, objects, layers);
 
@@ -113,81 +109,39 @@ export const ExportDialog = ({ open, onClose }: ExportDialogProps) => {
     }
   };
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
-    }
-    if (open) {
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const handleClick = (e: MouseEvent) => {
-      if (e.target === dialog) {
-        closeFromBackdrop();
-      }
-    };
-    dialog?.addEventListener("click", handleClick);
-    return () => {
-      dialog?.removeEventListener("click", handleClick);
-    };
-  }, []);
-
   const output = open ? getOutput() : "";
 
   return (
-    <dialog
-      aria-label="Export dialog"
-      className="max-h-[80vh] w-[640px] flex-col rounded-lg border border-border bg-surface p-0 backdrop:bg-black/60 open:flex"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClose={() => {
+    <ModalDialog
+      ariaLabel="Export dialog"
+      footer={
+        <div className="flex items-center justify-end gap-2 border-border border-t px-4 py-3">
+          <button
+            className="rounded bg-accent px-4 py-1.5 font-medium text-bg text-xs transition-colors hover:opacity-90"
+            onClick={() => {
+              void handleCopy();
+            }}
+            type="button"
+          >
+            {copied ? "Copied!" : "Copy to Clipboard"}
+          </button>
+        </div>
+      }
+      onClose={onClose}
+      onDialogClose={() => {
         setCopied(false);
       }}
-      ref={dialogRef}
+      open={open}
+      title="Export"
+      widthClass="w-[640px]"
     >
-      <div className="flex items-center justify-between border-border border-b px-4 py-3">
-        <h2 className="font-medium text-sm text-text">Export</h2>
-        <button
-          className="text-text-dim hover:text-text"
-          onClick={onClose}
-          type="button"
-        >
-          x
-        </button>
-      </div>
-
-      {/* Format tabs */}
       <FormatTabs format={format} onSelect={setFormat} />
 
-      {/* Preview */}
       <div className="flex-1 overflow-auto p-4">
         <pre className="max-h-80 overflow-auto whitespace-pre rounded border border-border bg-bg p-3 font-mono text-text text-xs leading-[1.5]">
           {output}
         </pre>
       </div>
-
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-2 border-border border-t px-4 py-3">
-        <button
-          className="rounded bg-accent px-4 py-1.5 font-medium text-bg text-xs transition-colors hover:opacity-90"
-          onClick={() => {
-            void handleCopy();
-          }}
-          type="button"
-        >
-          {copied ? "Copied!" : "Copy to Clipboard"}
-        </button>
-      </div>
-    </dialog>
+    </ModalDialog>
   );
 };
