@@ -95,11 +95,13 @@ export const InlineRenameInput = ({
 };
 
 export const SortableObjectRow = ({
+  disableSortTransition,
   dragId,
   obj,
   isSelected,
   isLocked,
 }: {
+  disableSortTransition: boolean;
   dragId: string;
   obj: WireObject;
   isSelected: boolean;
@@ -118,7 +120,11 @@ export const SortableObjectRow = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({ disabled: isLocked, id: dragId });
+  } = useSortable({
+    disabled: isLocked,
+    id: dragId,
+    transition: disableSortTransition ? null : undefined,
+  });
 
   const style = {
     opacity: isDragging ? 0.5 : 1,

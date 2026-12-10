@@ -62,7 +62,7 @@ const CollapsibleDrawTools = ({
         <div className="flex flex-col gap-0.5">
           {drawTools.map((tool) => (
             <button
-              className={`flex items-center gap-2 rounded px-2 py-1.5 text-left text-xs transition-colors ${
+              className={`flex items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
                 activeTool === tool.type ? activeToolClass : inactiveToolClass
               }`}
               key={tool.type}
@@ -162,7 +162,7 @@ const CollapsedToolbar = ({
     <div className="mx-2 my-1 h-px w-6 bg-border" />
     <button
       aria-label="Select (V)"
-      className={`flex h-8 w-8 items-center justify-center rounded text-xs transition-colors ${
+      className={`flex h-8 w-8 items-center justify-center rounded text-xs ${
         activeTool === "select" ? activeToolClass : inactiveToolClass
       }`}
       onClick={() => {
@@ -178,7 +178,7 @@ const CollapsedToolbar = ({
     {drawTools.map((tool) => (
       <button
         aria-label={`${tool.label} (${tool.shortcut})`}
-        className={`flex h-8 w-8 items-center justify-center rounded text-xs transition-colors ${
+        className={`flex h-8 w-8 items-center justify-center rounded text-xs ${
           activeTool === tool.type ? activeToolClass : inactiveToolClass
         }`}
         key={tool.type}
@@ -276,7 +276,7 @@ export const Toolbar = () => {
         {/* Select tool — standalone */}
         <div className="p-2">
           <button
-            className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs transition-colors ${
+            className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
               activeTool === "select" ? activeToolClass : inactiveToolClass
             }`}
             onClick={() => {

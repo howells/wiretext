@@ -15,15 +15,27 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { CSS, isKeyboardEvent } from "@dnd-kit/utilities";
 import type { Layer } from "@wiretext/engine";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import {
   InlineRenameInput,
   SortableObjectRow,
 } from "@/components/editor/layer-object-row";
 import { useEditorStore } from "@/store";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+const subscribeToReducedMotion = (onChange: () => void) => {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => {
+    query.removeEventListener("change", onChange);
+  };
+};
+
+const getReducedMotion = () => window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
 // Layers and objects share one dnd-kit context, so every draggable id is
 // prefixed to disambiguate the two and carry the underlying id. parseId reverses
@@ -48,9 +60,11 @@ const parseId = (
 
 // ── Object list for a layer ─────────────────────────────────────────
 const ObjectList = ({
+  disableSortTransition,
   layerId,
   isLocked,
 }: {
+  disableSortTransition: boolean;
   layerId: string;
   isLocked: boolean;
 }) => {
@@ -79,6 +93,7 @@ const ObjectList = ({
       <div className="flex flex-col">
         {layerObjects.map((obj) => (
           <SortableObjectRow
+            disableSortTransition={disableSortTransition}
             dragId={objDragId(obj.id)}
             isLocked={isLocked}
             isSelected={selection.has(obj.id)}
@@ -213,10 +228,12 @@ const DeleteLayerButton = ({ layerId }: { layerId: string }) => {
 
 // ── Sortable layer row ──────────────────────────────────────────────
 const SortableLayerRow = ({
+  disableSortTransition,
   layer,
   isExpanded,
   onToggleExpand,
 }: {
+  disableSortTransition: boolean;
   layer: Layer;
   isExpanded: boolean;
   onToggleExpand: () => void;
@@ -244,7 +261,10 @@ const SortableLayerRow = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: layerDragId(layer.id) });
+  } = useSortable({
+    id: layerDragId(layer.id),
+    transition: disableSortTransition ? null : undefined,
+  });
 
   const style = {
     opacity: isDragging ? 0.5 : 1,
@@ -325,7 +345,13 @@ const SortableLayerRow = ({
       </div>
 
       {/* Expandable object list */}
-      {isExpanded && <ObjectList isLocked={layer.locked} layerId={layer.id} />}
+      {isExpanded && (
+        <ObjectList
+          disableSortTransition={disableSortTransition}
+          isLocked={layer.locked}
+          layerId={layer.id}
+        />
+      )}
     </div>
   );
 };
@@ -374,6 +400,33 @@ const handleObjectDrag = (
   }
 };
 
+const handleDragEnd = (event: DragEndEvent) => {
+  const { active, over } = event;
+  if (!over || active.id === over.id) {
+    return;
+  }
+
+  const activeParsed = parseId(String(active.id));
+  const overParsed = parseId(String(over.id));
+  if (!(activeParsed && overParsed)) {
+    return;
+  }
+
+  const { layers, reorderLayer, reorderObjectZIndex } =
+    useEditorStore.getState();
+  if (activeParsed.type === "layer" && overParsed.type === "layer") {
+    handleLayerDrag(
+      activeParsed.id,
+      overParsed.id,
+      layers.toReversed(),
+      layers.length,
+      reorderLayer
+    );
+  } else if (activeParsed.type === "obj" && overParsed.type === "obj") {
+    handleObjectDrag(activeParsed.id, overParsed.id, reorderObjectZIndex);
+  }
+};
+
 // ── Main LayersPanel ────────────────────────────────────────────────
 export const LayersPanel = () => {
   const layers = useEditorStore((s) => s.layers);
@@ -381,8 +434,14 @@ export const LayersPanel = () => {
   const selection = useEditorStore((s) => s.selection);
   const activeLayerId = useEditorStore((s) => s.activeLayerId);
   const moveObjectsToLayer = useEditorStore((s) => s.moveObjectsToLayer);
-  const reorderLayer = useEditorStore((s) => s.reorderLayer);
-  const reorderObjectZIndex = useEditorStore((s) => s.reorderObjectZIndex);
+  const reducedMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    getReducedMotion,
+    () => false
+  );
+  // Keep the last input origin through drop/cancel so keyboard settling is instant.
+  const [keyboardSorting, setKeyboardSorting] = useState(false);
+  const disableSortTransition = reducedMotion || keyboardSorting;
 
   // Track which layers are expanded (active layer auto-expands)
   const [expandedLayers, setExpandedLayers] = useState<Set<string>>(new Set());
@@ -412,31 +471,6 @@ export const LayersPanel = () => {
     })
   );
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) {
-      return;
-    }
-
-    const activeParsed = parseId(String(active.id));
-    const overParsed = parseId(String(over.id));
-    if (!(activeParsed && overParsed)) {
-      return;
-    }
-
-    if (activeParsed.type === "layer" && overParsed.type === "layer") {
-      handleLayerDrag(
-        activeParsed.id,
-        overParsed.id,
-        reversedLayers,
-        layers.length,
-        reorderLayer
-      );
-    } else if (activeParsed.type === "obj" && overParsed.type === "obj") {
-      handleObjectDrag(activeParsed.id, overParsed.id, reorderObjectZIndex);
-    }
-  };
-
   const handleMoveToActive = () => {
     const ids = [...selection];
     if (ids.length > 0) {
@@ -448,6 +482,9 @@ export const LayersPanel = () => {
     <DndContext
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}
+      onDragStart={(event) => {
+        setKeyboardSorting(isKeyboardEvent(event.activatorEvent));
+      }}
       sensors={sensors}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -460,6 +497,7 @@ export const LayersPanel = () => {
             <div className="flex flex-col gap-0.5">
               {reversedLayers.map((layer) => (
                 <SortableLayerRow
+                  disableSortTransition={disableSortTransition}
                   isExpanded={
                     expandedLayers.has(layer.id) || layer.id === activeLayerId
                   }
