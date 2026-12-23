@@ -32,8 +32,13 @@ const getLines = (obj: WireObject): string[] => {
           : [obj.label ?? ""]),
       ];
     }
-    default: {
+    case "arrow":
+    case "connector":
+    case "line": {
       return [];
+    }
+    default: {
+      return obj satisfies never;
     }
   }
 };
