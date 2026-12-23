@@ -2,7 +2,6 @@
 
 import { COMPONENT_BY_TYPE } from "@wiretext/engine";
 
-import { version } from "@/../package.json";
 import { useHoverCoord } from "@/lib/hover-coord";
 import { useEditorStore } from "@/store";
 
@@ -41,8 +40,6 @@ export const StatusBar = ({ onOpenMcp }: StatusBarProps) => {
         </span>
       )}
       <span className="ml-auto flex items-center gap-2">
-        <span className="text-text-dim/50">v{version}</span>
-        <span className="text-text-dim/30">·</span>
         <button
           className="cursor-pointer border-none bg-transparent p-0 text-text-dim/50 hover:text-text"
           onClick={onOpenMcp}

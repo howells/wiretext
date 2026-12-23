@@ -17,10 +17,10 @@ export const FieldLabel = ({ children }: { children: React.ReactNode }) => (
 
 const borderStyles: BorderStyle[] = ["single", "double", "rounded", "heavy"];
 const borderPreviews: Record<BorderStyle, string> = {
-  double: "╔═╗",
-  heavy: "┏━┓",
-  rounded: "╭─╮",
-  single: "┌─┐",
+  double: "╔═╗\n╚═╝",
+  heavy: "┏━┓\n┗━┛",
+  rounded: "╭─╮\n╰─╯",
+  single: "┌─┐\n└─┘",
 };
 
 /** Border style and fill controls, shared by boxes and bordered components. */
@@ -38,7 +38,7 @@ export const BorderFillFields = ({
           {borderStyles.map((style) => (
             <button
               aria-label={style}
-              className={`rounded px-1.5 py-0.5 font-mono text-xs transition-colors ${
+              className={`whitespace-pre rounded px-1.5 py-1 font-mono text-xs leading-none transition-colors ${
                 obj.borderStyle === style
                   ? ACTIVE_BUTTON_CLASS
                   : INACTIVE_BUTTON_CLASS

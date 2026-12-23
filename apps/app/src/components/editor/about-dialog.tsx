@@ -1,6 +1,5 @@
 "use client";
 
-import { version } from "@/../package.json";
 import { ModalDialog } from "@/components/editor/modal-dialog";
 
 interface AboutDialogProps {
@@ -35,8 +34,7 @@ export const AboutDialog = ({ open, onClose }: AboutDialogProps) => (
   <ModalDialog
     ariaLabel="About Wiretext"
     footer={
-      <div className="flex items-center justify-between border-border border-t px-5 py-3">
-        <span className="font-mono text-[10px] text-text-dim">v{version}</span>
+      <div className="flex justify-end border-border border-t px-5 py-3">
         <span className="font-mono text-[10px] text-text-dim">
           └────────────────┘
         </span>

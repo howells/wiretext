@@ -9,10 +9,15 @@ import { useEditorStore } from "@/store";
 
 interface ExamplesDialogProps {
   onClose: () => void;
+  onLoad: () => void;
   open: boolean;
 }
 
-export const ExamplesDialog = ({ open, onClose }: ExamplesDialogProps) => {
+export const ExamplesDialog = ({
+  open,
+  onClose,
+  onLoad,
+}: ExamplesDialogProps) => {
   const [layouts, setLayouts] = useState<ShowcaseLayout[] | null>(null);
 
   useEffect(() => {
@@ -35,6 +40,7 @@ export const ExamplesDialog = ({ open, onClose }: ExamplesDialogProps) => {
   const handleLoadLayout = (layout: ShowcaseLayout) => {
     const { objects: filled, layer } = fillDefaults(layout.objects);
     useEditorStore.getState().loadDocument(filled, [layer], false);
+    onLoad();
     onClose();
   };
 

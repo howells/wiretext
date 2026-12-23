@@ -271,6 +271,12 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
     trackDocumentLoaded();
   }, [initialDocument]);
 
+  const fitToContent = () => {
+    if (metrics && canvasAreaRef.current) {
+      fitToLoadedContent(canvasAreaRef.current, metrics);
+    }
+  };
+
   // Fit viewport to content after loading a document (once metrics are ready)
   useEffect(() => {
     if (!(documentLoaded.current && metrics && canvasAreaRef.current)) {
@@ -360,6 +366,7 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
         onClose={() => {
           setExamplesOpen(false);
         }}
+        onLoad={fitToContent}
         open={examplesOpen}
       />
       <McpDialog
