@@ -19,3 +19,8 @@ onlyBuiltDependencies:
   - esbuild
   - protobufjs
   - sharp
+
+# oxfmt pins tinypool 2.1.0 exactly, which has critical advisories. Remove once
+# @howells/lint brings in an oxfmt that uses 2.1.2 or later.
+overrides:
+  tinypool: ^2.1.2
