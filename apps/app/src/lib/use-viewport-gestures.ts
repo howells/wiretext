@@ -156,7 +156,7 @@ export const useViewportGestures = (
         if (isTouch(event)) {
           // Without this the browser replays each tap as mouse events
           event.preventDefault();
-          touch.onTouchStart();
+          touch.onTouchStart([event.clientX, event.clientY], event.isPrimary);
         }
       },
 

@@ -4,6 +4,7 @@ import { useRef } from "react";
 
 import { screenToGrid } from "@/lib/coordinates";
 import { useEditorStore } from "@/store";
+import { hitTestNear } from "@/tools/geometry";
 import { canDragSelection } from "@/tools/select";
 import type { GridReach, ToolPointer } from "@/tools/types";
 
@@ -24,6 +25,7 @@ const DRAG_TOOLS = new Set(["arrow", "box", "connector", "line"]);
 /** A fingertip covers about 44px, so reach this far past an edge to grab it. */
 const REACH_PX = 36;
 const DOUBLE_TAP_MS = 350;
+const HOLD_MS = 450;
 
 /**
  * One-finger touch on the canvas.
@@ -31,6 +33,7 @@ const DOUBLE_TAP_MS = 350;
  * A tap acts where the finger was; two quick taps count as a double-click. A
  * drag belongs to the active drawing tool, or moves and resizes what is already
  * selected. Anywhere else it pans, so exploring a drawing never moves it.
+ * Holding still on something adds it to the selection, or takes it out.
  */
 export const useTouchTools = ({
   metrics,
@@ -42,6 +45,8 @@ export const useTouchTools = ({
 }: TouchToolsOptions) => {
   const mode = useRef<"idle" | "pan" | "tool">("idle");
   const endedEdit = useRef(false);
+  const holdTimer = useRef(0);
+  const held = useRef(false);
   const lastTap = useRef({ time: 0, x: 0, y: 0 });
 
   const locate = ([x, y]: readonly [number, number]): {
@@ -62,13 +67,36 @@ export const useTouchTools = ({
     };
   };
 
-  const onTouchStart = () => {
+  const handleHold = (xy: readonly [number, number]) => {
+    const { activeTool, layers, objects, pendingComponent } =
+      useEditorStore.getState();
+    const at = locate(xy);
+    if (!at || activeTool !== "select" || pendingComponent) {
+      return;
+    }
+    const { col, row } = at.point;
+    const hit = hitTestNear(col, row, objects, layers, at.reach);
+    if (hit) {
+      held.current = true;
+      useEditorStore.getState().selectObject(hit.id, true);
+    }
+  };
+
+  const onTouchStart = (xy: readonly [number, number], isPrimary: boolean) => {
+    window.clearTimeout(holdTimer.current);
+    held.current = false;
     const { editingLabelId, editingTextId } = useEditorStore.getState();
     // The tap that closes a text editor does nothing else
     endedEdit.current = editingLabelId !== null || editingTextId !== null;
     if (document.activeElement instanceof HTMLElement) {
       // oxlint-disable-next-line github/no-blur -- closing the keyboard is the point, and there is no earlier focus to restore
       document.activeElement.blur();
+    }
+    // A second finger means a pinch, not a hold
+    if (isPrimary && !endedEdit.current) {
+      holdTimer.current = window.setTimeout(() => {
+        handleHold(xy);
+      }, HOLD_MS);
     }
   };
 
@@ -126,6 +154,9 @@ export const useTouchTools = ({
     tap,
     xy,
   }: TouchDragState) => {
+    if (first || last || canceled || pinching === true) {
+      window.clearTimeout(holdTimer.current);
+    }
     if (pinching === true || canceled) {
       // A second finger landed: the gesture is a pinch, so undo the drag
       if (mode.current === "tool") {
@@ -138,7 +169,9 @@ export const useTouchTools = ({
       return;
     }
     if (tap) {
-      handleTap(xy);
+      if (!held.current) {
+        handleTap(xy);
+      }
       return;
     }
     if (first) {

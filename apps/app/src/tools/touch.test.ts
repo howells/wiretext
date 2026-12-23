@@ -128,3 +128,12 @@ describe("a second finger cancels the drag", () => {
     expect(useEditorStore.getState().objects).toHaveLength(2);
   });
 });
+
+describe("picking a tool", () => {
+  it("abandons a component waiting to be placed", () => {
+    useEditorStore.setState({ pendingComponent: "card" });
+    useEditorStore.getState().setActiveTool("box");
+    expect(useEditorStore.getState().activeTool).toBe("box");
+    expect(useEditorStore.getState().pendingComponent).toBeNull();
+  });
+});

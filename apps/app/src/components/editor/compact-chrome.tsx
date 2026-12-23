@@ -2,6 +2,7 @@
 
 import { COMPONENT_BY_TYPE } from "@wiretext/engine";
 import type { ToolType } from "@wiretext/engine";
+import type { ReactNode } from "react";
 
 import { ModalDialog } from "@/components/editor/modal-dialog";
 import type { CompactPanel } from "@/lib/compact-panel";
@@ -130,7 +131,7 @@ const ToolbarButton = ({
 }) => (
   <button
     aria-pressed={active}
-    className={`flex h-14 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded text-[10px] ${
+    className={`flex h-11 min-w-0 flex-col items-center justify-center gap-1 rounded text-[10px] min-[352px]:h-14 ${
       active ? "bg-accent text-bg" : "text-text-dim hover:text-text"
     }`}
     onClick={onClick}
@@ -154,10 +155,8 @@ export const CompactToolbar = ({
   const activeTool = useEditorStore((s) => s.activeTool);
   const setActiveTool = useEditorStore((s) => s.setActiveTool);
   const placing = useEditorStore((s) => s.pendingComponent !== null);
-  const setPendingComponent = useEditorStore((s) => s.setPendingComponent);
 
   const selectTool = (tool: ToolType) => {
-    setPendingComponent(null);
     setPanel(null);
     setActiveTool(tool);
   };
@@ -168,7 +167,7 @@ export const CompactToolbar = ({
   return (
     <nav
       aria-label="Tools"
-      className="hidden shrink-0 overflow-x-auto border-border border-t bg-surface compact:flex"
+      className="hidden shrink-0 grid-cols-4 border-border border-t bg-surface min-[352px]:grid-cols-8 compact:grid"
     >
       <ToolbarButton
         active={activeTool === "select" && !placing && panel === null}
@@ -218,21 +217,29 @@ const TOOL_HINTS: Record<ToolType, string> = {
   text: "Tap where the text should go",
 };
 
+const HintText = ({ children }: { children: ReactNode }) => (
+  <p className="rounded bg-bg/80 px-2 py-1 text-text-dim text-xs">{children}</p>
+);
+
 const Hint = () => {
   const activeTool = useEditorStore((s) => s.activeTool);
   const pendingComponent = useEditorStore((s) => s.pendingComponent);
   const isEmpty = useEditorStore((s) => s.objects.length === 0);
+  const hasSelection = useEditorStore((s) => s.selection.size > 0);
 
   // The empty canvas already says how to begin
   if (isEmpty && activeTool === "select" && !pendingComponent) {
     return null;
   }
+  if (hasSelection && activeTool === "select" && !pendingComponent) {
+    return <HintText>Hold others to add them</HintText>;
+  }
   return (
-    <p className="rounded bg-bg/80 px-2 py-1 text-text-dim text-xs">
+    <HintText>
       {pendingComponent
         ? `Tap to place the ${COMPONENT_BY_TYPE[pendingComponent].name.toLowerCase()}`
         : TOOL_HINTS[activeTool]}
-    </p>
+    </HintText>
   );
 };
 
@@ -252,7 +259,7 @@ const SelectionBar = ({ onInspect }: { onInspect: () => void }) => {
     <div className="pointer-events-auto flex max-w-full overflow-x-auto rounded border border-border bg-surface">
       {others.length === 0 && canEditText(selected) && (
         <button
-          className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-2.5`}
+          className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-1 min-[375px]:px-2.5`}
           onClick={() => {
             startTextEdit(selected);
           }}
@@ -262,14 +269,14 @@ const SelectionBar = ({ onInspect }: { onInspect: () => void }) => {
         </button>
       )}
       <button
-        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-2.5`}
+        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-1 min-[375px]:px-2.5`}
         onClick={onInspect}
         type="button"
       >
         Inspect
       </button>
       <button
-        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-2.5`}
+        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-1 min-[375px]:px-2.5`}
         onClick={() => {
           duplicateSelection();
         }}
@@ -278,14 +285,14 @@ const SelectionBar = ({ onInspect }: { onInspect: () => void }) => {
         Duplicate
       </button>
       <button
-        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-2.5`}
+        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-1 min-[375px]:px-2.5`}
         onClick={deleteSelection}
         type="button"
       >
         Delete
       </button>
       <button
-        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-2.5`}
+        className={`${BUTTON_CLASS} shrink-0 whitespace-nowrap px-1 min-[375px]:px-2.5`}
         onClick={(e) => {
           const { left, top } = e.currentTarget.getBoundingClientRect();
           setContextMenu({ targetObjectId: selected.id, x: left, y: top });
@@ -312,7 +319,7 @@ export const CompactCanvasControls = ({
   return (
     <div className="pointer-events-none absolute inset-x-2 bottom-2 hidden flex-col items-center gap-2 compact:flex">
       <div className="flex w-full items-end gap-2">
-        {!hasSelection && <Hint />}
+        <Hint />
         <button
           aria-label="Fit drawing to screen"
           className={`${BUTTON_CLASS} pointer-events-auto ml-auto shrink-0 rounded border border-border bg-surface px-2`}

@@ -178,7 +178,8 @@ export const createUiActions = (set: EditorSet): UiActions => ({
   },
 
   setActiveTool: (tool) => {
-    set({ activeTool: tool });
+    // Picking a tool abandons a component waiting to be placed
+    set({ activeTool: tool, pendingComponent: null });
     trackToolSelected(tool);
   },
 
