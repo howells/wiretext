@@ -1,6 +1,7 @@
 {
   "name": "wiretext",
   "version": "0.3.5",
+  "private": true,
   "description": "Agent-first CLI for generating editable ASCII and Unicode wireframes from structured JSON.",
   "keywords": [
     "ai-agents",
@@ -21,22 +22,14 @@
   "bin": {
     "wiretext": "./dist/index.js"
   },
-  "files": [
-    "dist",
-    "CONTEXT.md"
-  ],
   "type": "module",
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "howells-check .",
-    "lint:fix": "howells-fix .",
-    "prepublishOnly": "pnpm build"
+    "lint:fix": "howells-fix ."
   },
   "devDependencies": {
     "@types/node": "^26.1.1",

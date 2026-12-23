@@ -6,8 +6,8 @@ Wiretext is a Unicode wireframe design tool for generating editable layouts as p
 
 The public value is the reusable tooling:
 
-- `wiretext` — CLI for rendering, creating, and sharing wireframes
-- `@wiretext/mcp` — MCP server for typed wireframe generation from AI assistants
+- `@wiretext/mcp` — MCP server for typed wireframe generation from AI assistants, published on npm
+- `wiretext` — CLI for rendering, creating, and sharing wireframes, run from this repo
 - `@wiretext/engine` — layout, composition, validation, sharing, and rendering engine
 - `@wiretext/schemas` — Zod schemas for tool and document contracts
 
@@ -15,19 +15,33 @@ The public value is the reusable tooling:
 
 ![Kanban board built in the Wiretext editor](./screenshots/04-kanban-board.png)
 
-## Install
+## MCP
+
+Run the MCP server with nothing to install first:
 
 ```bash
-npm install -g wiretext
+npx -y @wiretext/mcp
 ```
 
-Or run without installing:
+For Codex:
 
-```bash
-npx wiretext --help
+```toml
+[mcp_servers.wiretext]
+command = "npx"
+args = ["-y", "@wiretext/mcp"]
 ```
+
+See [`apps/mcp/README.md`](./apps/mcp/README.md) for Claude and Cursor. The MCP server exposes typed tools for rendering wireframes and creating editable Wiretext URLs without shell escaping.
 
 ## CLI
+
+The CLI is not published to npm. Build it from a clone of this repo:
+
+```bash
+pnpm install
+pnpm --filter wiretext build
+alias wiretext="node $PWD/apps/cli/dist/index.js"
+```
 
 Render a wireframe from JSON:
 
@@ -49,24 +63,6 @@ wiretext share layout.json
 ```
 
 Use `--dry-run` before `share`; sharing creates a permanent URL through the hosted Wiretext API.
-
-## MCP
-
-Wiretext also ships an MCP server:
-
-```bash
-npx -y @wiretext/mcp
-```
-
-For Codex:
-
-```toml
-[mcp_servers.wiretext]
-command = "npx"
-args = ["-y", "@wiretext/mcp"]
-```
-
-The MCP server exposes typed tools for rendering wireframes and creating editable Wiretext URLs without shell escaping.
 
 ## Agent Workflow
 
@@ -110,7 +106,7 @@ See `apps/app/.env.example` for the annotated variable list.
 ```text
 apps/
   app/      Hosted web editor
-  cli/      Published `wiretext` CLI
+  cli/      `wiretext` CLI, run from this repo
   mcp/      Published `@wiretext/mcp` server
 packages/
   engine/   Layout and rendering engine

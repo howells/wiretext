@@ -1,6 +1,6 @@
 # The only GitHub Actions workflow in this repository, and the only thing it does
-# is publish to npm. Checks run locally; nothing here runs on push, on pull
-# request, or on a schedule.
+# is publish `@wiretext/mcp` to npm. Checks run locally; nothing here runs on
+# push, on pull request, or on a schedule.
 #
 # It exists because npm will not let a package be published unattended from a
 # developer machine. Trusted publishing (OIDC) is the one path that needs no
@@ -10,8 +10,8 @@
 # names the workflow by filename.
 name: Publish
 
-# A version tag is what ships a release, and it names the package because this
-# repository publishes more than one: `wiretext@0.3.5`. The tag stays in
+# A version tag is what ships a release, and it names the one package this
+# repository publishes: `@wiretext/mcp@0.3.4`. The tag stays in
 # the repo as the record of what went out, and the job refuses to run when the
 # tag and the package.json version disagree, so a mistyped tag stops rather than
 # publishes. workflow_dispatch is kept for the dry run and for re-running a
@@ -19,16 +19,9 @@ name: Publish
 on:
   push:
     tags:
-      - "**@[0-9]+.[0-9]+.[0-9]+"
+      - "@wiretext/mcp@[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
     inputs:
-      package:
-        description: Package to publish
-        required: true
-        type: choice
-        options:
-          - "wiretext"
-          - "@wiretext/mcp"
       dry_run:
         description: Run every check and pack the tarball, but do not publish
         type: boolean
@@ -75,20 +68,16 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # The workspace is the source of truth for where a package lives, so a new
-      # package needs no change here beyond its name in the dispatch list.
+      # The workspace is the source of truth for where the package lives.
       - name: Resolve the release target
         id: version
         env:
-          INPUT_PACKAGE: ${{ inputs.package }}
+          PKG_NAME: "@wiretext/mcp"
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            tag="$GITHUB_REF_NAME"
-            wanted="${tag%@*}"
-            tagged="${tag##*@}"
+            tagged="${GITHUB_REF_NAME##*@}"
           else
-            wanted="$INPUT_PACKAGE"
             tagged=""
           fi
           target=$(pnpm list -r --depth -1 --json | node -e "
@@ -103,7 +92,7 @@ jobs:
               const relative = require('node:path').relative(process.cwd(), found.path);
               console.log([found.name, found.version, relative].join(' '));
             });
-          " "$wanted")
+          " "$PKG_NAME")
           name=${target%% *}
           rest=${target#* }
           version=${rest%% *}
@@ -193,9 +182,6 @@ jobs:
             }
             console.log("Installed " + name + "@" + manifest.version + " from the packed tarball");
           '
-          if [ "$PKG_NAME" = "wiretext" ]; then
-            ./node_modules/.bin/wiretext --help >/dev/null
-          fi
       # Publishing the packed tarball, never the working directory. No --access
       # flag; publishConfig decides, and npm access is package-level rather than
       # version-level.
