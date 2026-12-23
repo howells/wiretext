@@ -61,7 +61,7 @@ export const ModalDialog = ({
   return (
     <dialog
       aria-label={ariaLabel}
-      className={`max-h-[80vh] ${widthClass} flex-col rounded-lg border border-border bg-surface p-0 backdrop:bg-black/60 open:flex`}
+      className={`touch-targets max-h-[80vh] compact:m-auto ${widthClass} flex-col rounded-lg border border-border bg-surface p-0 backdrop:bg-black/60 open:flex`}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

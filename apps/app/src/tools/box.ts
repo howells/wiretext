@@ -30,6 +30,13 @@ const makeDraftBox = (
 export const boxTool: ToolHandler = {
   cursor: "crosshair",
   name: "box",
+  onCancel() {
+    if (!dragStart) {
+      return;
+    }
+    dragStart = null;
+    useEditorStore.getState().setDraft(null);
+  },
   onMouseDown(col, row) {
     dragStart = { col, row };
     useEditorStore.getState().setDraft({

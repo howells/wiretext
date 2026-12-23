@@ -40,7 +40,7 @@ export const IconPicker = ({
       <FieldLabel>Icon</FieldLabel>
       <div className="flex flex-col gap-1.5">
         {showNone && (
-          <div className="grid grid-cols-8 gap-0.5">
+          <div className="grid grid-cols-8 gap-0.5 compact:grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))]">
             <button
               aria-label="None"
               className={`rounded px-1 py-0.5 font-mono text-sm transition-colors ${
@@ -60,7 +60,7 @@ export const IconPicker = ({
             <span className="mb-0.5 block text-[10px] text-text-dim uppercase tracking-wider">
               {category}
             </span>
-            <div className="grid grid-cols-8 gap-0.5">
+            <div className="grid grid-cols-8 gap-0.5 compact:grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))]">
               {(ICONS_BY_CATEGORY.get(category) ?? []).map((icon) => (
                 <button
                   aria-label={icon.label}

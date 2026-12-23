@@ -17,6 +17,8 @@ import type {
 
 import type { BoundingRect } from "@/lib/snap";
 
+import type { GridReach } from "./types";
+
 // Every function here works in grid coordinates (integer col/row cells), never
 // screen pixels. Pointer events are converted to col/row by screenToGrid in
 // lib/coordinates.ts before reaching hit-testing; nothing here touches the
@@ -212,6 +214,40 @@ export const hitTest = (
   return null;
 };
 
+/**
+ * Like {@link hitTest}, but settles for the closest object within half of
+ * `reach` when nothing is exactly there, so a fingertip can pick a thin line or
+ * a single row of text.
+ */
+export const hitTestNear = (
+  col: number,
+  row: number,
+  objects: WireObject[],
+  layers: Layer[],
+  reach: GridReach
+): WireObject | null => {
+  const cols = Math.ceil(reach.cols / 2);
+  const rows = Math.ceil(reach.rows / 2);
+  let nearest: WireObject | null = null;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (let dr = -rows; dr <= rows; dr += 1) {
+    for (let dc = -cols; dc <= cols; dc += 1) {
+      const distance = Math.hypot(dc / cols, dr / rows);
+      if (distance < nearestDistance) {
+        const hit = hitTest(col + dc, row + dr, objects, layers);
+        if (hit) {
+          nearest = hit;
+          nearestDistance = distance;
+        }
+      }
+    }
+  }
+  return nearest;
+};
+
+/** Mouse reach for resize handles and line ends: one cell past the edge. */
+const MOUSE_REACH: GridReach = { cols: 1, rows: 1 };
+
 interface EdgeFlags {
   inColRange: boolean;
   inRowRange: boolean;
@@ -221,21 +257,33 @@ interface EdgeFlags {
   onTop: boolean;
 }
 
+/**
+ * 1 when an object is too small on screen for a finger to find its middle: the
+ * edge cells then belong to moving it, and only touches outside resize it.
+ */
+const getEdgeInset = (size: number, reach: number): number =>
+  reach > 1 && size < 3 * reach ? 1 : 0;
+
 const computeEdgeFlags = (
   col: number,
   row: number,
   bCol: number,
   bRow: number,
   right: number,
-  bottom: number
-): EdgeFlags => ({
-  inColRange: col >= bCol - 1 && col <= right + 1,
-  inRowRange: row >= bRow - 1 && row <= bottom + 1,
-  onBottom: row >= bottom && row <= bottom + 1,
-  onLeft: col >= bCol - 1 && col <= bCol,
-  onRight: col >= right && col <= right + 1,
-  onTop: row >= bRow - 1 && row <= bRow,
-});
+  bottom: number,
+  reach: GridReach
+): EdgeFlags => {
+  const insetCol = getEdgeInset(right - bCol + 1, reach.cols);
+  const insetRow = getEdgeInset(bottom - bRow + 1, reach.rows);
+  return {
+    inColRange: col >= bCol - reach.cols && col <= right + reach.cols,
+    inRowRange: row >= bRow - reach.rows && row <= bottom + reach.rows,
+    onBottom: row >= bottom + insetRow && row <= bottom + reach.rows,
+    onLeft: col >= bCol - reach.cols && col <= bCol - insetCol,
+    onRight: col >= right + insetCol && col <= right + reach.cols,
+    onTop: row >= bRow - reach.rows && row <= bRow - insetRow,
+  };
+};
 
 const resolveCorner = (f: EdgeFlags): ResizeHandle | null => {
   if (f.onTop && f.onLeft) {
@@ -272,7 +320,7 @@ const resolveEdge = (f: EdgeFlags): ResizeHandle | null => {
 /**
  * Which resize handle (if any) a grid cell falls on for a rectangular object.
  *
- * Edges are given a 1-cell-wide grab band just inside and outside the bounds
+ * Edges are given a grab band from the edge itself to `reach` cells outside it
  * (see computeEdgeFlags); a cell in two bands at once resolves to the corner.
  * Objects without rect bounds or with a "none" resize constraint return null.
  * A "horizontal" constraint (e.g. a component that only stretches sideways)
@@ -281,7 +329,8 @@ const resolveEdge = (f: EdgeFlags): ResizeHandle | null => {
 export const getResizeHandle = (
   col: number,
   row: number,
-  obj: WireObject
+  obj: WireObject,
+  reach: GridReach = MOUSE_REACH
 ): ResizeHandle | null => {
   if (!hasRectBounds(obj)) {
     return null;
@@ -297,7 +346,8 @@ export const getResizeHandle = (
     bCol,
     bRow,
     bCol + obj.width - 1,
-    bRow + obj.height - 1
+    bRow + obj.height - 1,
+    reach
   );
   const handle = resolveCorner(flags) ?? resolveEdge(flags);
   if (!handle) {
@@ -345,19 +395,20 @@ export const objectIntersectsRect = (
 export const hasLineEnds = (obj: WireObject): obj is LineObject | ArrowObject =>
   obj.type === "line" || obj.type === "arrow";
 
-/** Check if a point is near a line/arrow endpoint (within 1 cell) */
+/** Check if a point is within `reach` of a line/arrow endpoint */
 export const getEndpointHandle = (
   col: number,
   row: number,
-  obj: LineObject | ArrowObject
+  obj: LineObject | ArrowObject,
+  reach: GridReach = MOUSE_REACH
 ): "start" | "end" | null => {
   const { col: c1, row: r1 } = obj.position;
   const { col: c2, row: r2 } = obj.endPosition;
   // Check end first so dragging overlapping endpoints prefers the arrowhead
-  if (Math.abs(col - c2) <= 1 && Math.abs(row - r2) <= 1) {
+  if (Math.abs(col - c2) <= reach.cols && Math.abs(row - r2) <= reach.rows) {
     return "end";
   }
-  if (Math.abs(col - c1) <= 1 && Math.abs(row - r1) <= 1) {
+  if (Math.abs(col - c1) <= reach.cols && Math.abs(row - r1) <= reach.rows) {
     return "start";
   }
   return null;

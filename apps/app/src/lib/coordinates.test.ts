@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   fitViewport,
+  getTextEditViewport,
   gridToScreen,
   screenToGrid,
   shiftObjectsForRender,
@@ -507,5 +508,40 @@ describe("pre position consistency", () => {
         expect(textY).toBeCloseTo(screen.y, 5);
       }
     }
+  });
+});
+
+describe("small screens", () => {
+  it("uses more of a phone's width than the desktop margin would", () => {
+    const objects = [makeBox(0, 0, 100, 10)];
+    const { panX, zoom } = fitViewport(objects, 390, 700, METRICS);
+    expect(panX).toBeCloseTo(16);
+    expect(zoom).toBeCloseTo((390 - 32) / (100 * METRICS.charWidth));
+  });
+
+  it("does the same for the height of a phone on its side", () => {
+    const objects = [makeBox(0, 0, 10, 40)];
+    expect(fitViewport(objects, 844, 290, METRICS).panY).toBeCloseTo(16);
+  });
+
+  it("keeps the usual margin on a desktop", () => {
+    const objects = [makeBox(0, 0, 200, 10)];
+    expect(fitViewport(objects, 1000, 700, METRICS).panX).toBeCloseTo(60);
+  });
+});
+
+describe("getTextEditViewport", () => {
+  it("raises text to 16px and puts it a quarter of the way down", () => {
+    const center = { col: 20, row: 10 };
+    const view = getTextEditViewport(center, 0.5, 390, 700, METRICS);
+    expect(14 * view.zoom).toBeCloseTo(16);
+    const at = gridToScreen(center.col, center.row, view, METRICS);
+    expect(at.x).toBeCloseTo(195);
+    expect(at.y).toBeCloseTo(175);
+  });
+
+  it("never zooms out from a closer view", () => {
+    const center = { col: 0, row: 0 };
+    expect(getTextEditViewport(center, 2, 390, 700, METRICS).zoom).toBe(2);
   });
 });

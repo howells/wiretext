@@ -29,15 +29,18 @@ import {
   shiftObjectsForRender,
 } from "@/lib/coordinates";
 import { setHoverCoord } from "@/lib/hover-coord";
+import { useTouchTools } from "@/lib/use-touch-tools";
 import { useViewportGestures } from "@/lib/use-viewport-gestures";
 import { useEditorStore } from "@/store";
 import { hitTest } from "@/tools/select";
+import type { ToolPointer } from "@/tools/types";
 
 interface CanvasProps {
   metrics: CharMetrics | null;
-  onMouseDown?: (col: number, row: number, e: ReactMouseEvent) => void;
-  onMouseMove?: (col: number, row: number, e: ReactMouseEvent) => void;
-  onMouseUp?: (col: number, row: number) => void;
+  onCancel: () => void;
+  onMouseDown: (col: number, row: number, e: ToolPointer) => void;
+  onMouseMove: (col: number, row: number, e: ToolPointer) => void;
+  onMouseUp: (col: number, row: number) => void;
 }
 
 // Padding between object edge and bounding box
@@ -217,6 +220,7 @@ const CanvasTextLayer = ({ metrics }: { metrics: CharMetrics }) => {
 
 export const Canvas = ({
   metrics,
+  onCancel,
   onMouseDown,
   onMouseMove,
   onMouseUp,
@@ -227,8 +231,16 @@ export const Canvas = ({
   const marquee = useEditorStore((s) => s.marquee);
   const snapGuides = useEditorStore((s) => s.snapGuides);
 
-  const { bind, isPanning, spaceHeld } = useViewportGestures();
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const touch = useTouchTools({
+    metrics,
+    onToolCancel: onCancel,
+    onToolDown: onMouseDown,
+    onToolMove: onMouseMove,
+    onToolUp: onMouseUp,
+    overlayRef,
+  });
+  const { bind, isPanning, spaceHeld } = useViewportGestures(touch);
   const draggingRef = useRef(false);
   const lastGridPointRef = useRef<{ col: number; row: number }>({
     col: 0,
@@ -248,7 +260,7 @@ export const Canvas = ({
     if (pt) {
       draggingRef.current = true;
       lastGridPointRef.current = pt;
-      onMouseDown?.(pt.col, pt.row, e);
+      onMouseDown(pt.col, pt.row, e);
     }
   };
 
@@ -259,7 +271,7 @@ export const Canvas = ({
     const pt = getGridPoint(e);
     if (pt) {
       lastGridPointRef.current = pt;
-      onMouseMove?.(pt.col, pt.row, e);
+      onMouseMove(pt.col, pt.row, e);
       setHoverCoord(pt.col, pt.row);
     }
   };
@@ -272,7 +284,7 @@ export const Canvas = ({
     const pt = getGridPoint(e);
     if (pt) {
       lastGridPointRef.current = pt;
-      onMouseUp?.(pt.col, pt.row);
+      onMouseUp(pt.col, pt.row);
     }
   };
 
@@ -296,7 +308,7 @@ export const Canvas = ({
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-bg">
+    <div className="relative h-full w-full select-none overflow-hidden bg-bg">
       <CanvasTextLayer metrics={metrics} />
 
       {/* Selection overlays + resize handles + endpoint handles */}
@@ -321,6 +333,13 @@ export const Canvas = ({
         data-gesture-root=""
         onContextMenu={(e) => {
           e.preventDefault();
+          // A long press; touch has these actions in the selection bar
+          if (
+            "pointerType" in e.nativeEvent &&
+            e.nativeEvent.pointerType === "touch"
+          ) {
+            return;
+          }
           const pt = getGridPoint(e);
           if (!pt) {
             return;

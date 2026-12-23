@@ -32,6 +32,13 @@ const getCenter = (obj: WireObject): { col: number; row: number } => {
 export const connectorTool: ToolHandler = {
   cursor: "crosshair",
   name: "connector",
+  onCancel() {
+    if (!fromObject) {
+      return;
+    }
+    fromObject = null;
+    useEditorStore.getState().setDraft(null);
+  },
   onMouseDown(col, row) {
     fromObject = findRectTarget(col, row);
     if (fromObject) {

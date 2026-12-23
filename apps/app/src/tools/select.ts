@@ -5,7 +5,6 @@ import {
   hasRectBounds,
 } from "@wiretext/engine";
 import type { GridPoint, ObjectId, WireObject } from "@wiretext/engine";
-import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { computeSnap } from "@/lib/snap";
 import type { BoundingRect } from "@/lib/snap";
@@ -19,10 +18,11 @@ import {
   getSelectionBounds,
   hasLineEnds,
   hitTest,
+  hitTestNear,
   objectIntersectsRect,
 } from "./geometry";
 import type { ResizeHandle } from "./geometry";
-import type { ToolHandler } from "./types";
+import type { GridReach, ToolHandler, ToolPointer } from "./types";
 
 export { getResizeCursor, hitTest } from "./geometry";
 export type { ResizeHandle } from "./geometry";
@@ -63,7 +63,8 @@ let drag: DragMode = { kind: "idle" };
 /** Check if a grid point is over a resize/endpoint handle of any selected object */
 export const getHoveredHandle = (
   col: number,
-  row: number
+  row: number,
+  reach?: GridReach
 ): ResizeHandle | "endpoint" | null => {
   const state = useEditorStore.getState();
   if (state.activeTool !== "select") {
@@ -76,13 +77,13 @@ export const getHoveredHandle = (
 
   for (const obj of selected) {
     if (hasRectBounds(obj)) {
-      const handle = getResizeHandle(col, row, obj);
+      const handle = getResizeHandle(col, row, obj, reach);
       if (handle) {
         return handle;
       }
     }
     if (hasLineEnds(obj)) {
-      const ep = getEndpointHandle(col, row, obj);
+      const ep = getEndpointHandle(col, row, obj, reach);
       if (ep) {
         return "endpoint";
       }
@@ -91,13 +92,28 @@ export const getHoveredHandle = (
   return null;
 };
 
+/** Whether a finger here would move or resize something already selected. */
+export const canDragSelection = (
+  col: number,
+  row: number,
+  reach: GridReach
+): boolean => {
+  if (getHoveredHandle(col, row, reach)) {
+    return true;
+  }
+  const { layers, objects, selection } = useEditorStore.getState();
+  const hit = hitTestNear(col, row, objects, layers, reach);
+  return hit !== null && selection.has(hit.id);
+};
+
 // --- onMouseDown helpers ---
 
 /** Try to initiate a resize or endpoint drag on a selected object */
 const tryHandleDrag = (
   col: number,
   row: number,
-  state: EditorState
+  state: EditorState,
+  reach?: GridReach
 ): boolean => {
   const excluded = getExcludedLayerIds(state.layers);
   const selected = state.objects
@@ -106,7 +122,7 @@ const tryHandleDrag = (
 
   for (const obj of selected) {
     if (hasRectBounds(obj)) {
-      const handle = getResizeHandle(col, row, obj);
+      const handle = getResizeHandle(col, row, obj, reach);
       if (handle) {
         drag = {
           handle,
@@ -120,7 +136,7 @@ const tryHandleDrag = (
       }
     }
     if (hasLineEnds(obj)) {
-      const ep = getEndpointHandle(col, row, obj);
+      const ep = getEndpointHandle(col, row, obj, reach);
       if (ep) {
         drag = {
           handle: ep,
@@ -137,38 +153,27 @@ const tryHandleDrag = (
   return false;
 };
 
-/** Handle double-click editing on text/box/component objects */
-const tryDoubleClickEdit = (hit: WireObject, state: EditorState): boolean => {
-  if (hit.type === "text") {
-    state.setEditingTextId(hit.id);
-    state.selectObject(hit.id);
-    return true;
+/** Whether an object has text that can be edited on the canvas. */
+export const canEditText = (obj: WireObject): boolean =>
+  obj.type === "component"
+    ? COMPONENT_BY_TYPE[obj.componentType].inlineEditable
+    : ["box", "connector", "text"].includes(obj.type);
+
+/** Select an object and open its text for editing on the canvas. */
+export const startTextEdit = (obj: WireObject): void => {
+  const state = useEditorStore.getState();
+  if (obj.type === "text") {
+    state.setEditingTextId(obj.id);
+  } else {
+    state.setEditingLabelId(obj.id);
   }
-  if (hit.type === "box") {
-    state.setEditingLabelId(hit.id);
-    state.selectObject(hit.id);
-    return true;
-  }
-  if (
-    hit.type === "component" &&
-    COMPONENT_BY_TYPE[hit.componentType].inlineEditable
-  ) {
-    state.setEditingLabelId(hit.id);
-    state.selectObject(hit.id);
-    return true;
-  }
-  if (hit.type === "connector") {
-    state.setEditingLabelId(hit.id);
-    state.selectObject(hit.id);
-    return true;
-  }
-  return false;
+  state.selectObject(obj.id);
 };
 
 const startMarquee = (
   col: number,
   row: number,
-  e: ReactMouseEvent,
+  e: ToolPointer,
   state: EditorState
 ) => {
   if (!e.shiftKey) {
@@ -429,18 +434,25 @@ export const selectTool: ToolHandler = {
   onMouseDown(col, row, e) {
     const state = useEditorStore.getState();
 
-    if (tryHandleDrag(col, row, state)) {
+    // A tap only selects; handles are for mice and for finger drags
+    if (
+      e.touch?.dragging !== false &&
+      tryHandleDrag(col, row, state, e.touch?.reach)
+    ) {
       return;
     }
 
-    const hit = hitTest(col, row, state.objects, state.layers);
+    const hit = e.touch
+      ? hitTestNear(col, row, state.objects, state.layers, e.touch.reach)
+      : hitTest(col, row, state.objects, state.layers);
 
     if (!hit) {
       startMarquee(col, row, e, state);
       return;
     }
 
-    if (e.detail === 2 && tryDoubleClickEdit(hit, state)) {
+    if (e.detail === 2 && canEditText(hit)) {
+      startTextEdit(hit);
       return;
     }
 

@@ -10,6 +10,7 @@ import { getConnectorMidpoint, resolveConnectorPath } from "@wiretext/engine";
 import { useEffect, useRef } from "react";
 
 import { gridToScreen } from "@/lib/coordinates";
+import { focusEditor } from "@/lib/focus-editor";
 import { useEditorStore } from "@/store";
 
 interface LabelEditorOverlayProps {
@@ -120,7 +121,7 @@ export const LabelEditorOverlay = ({ metrics }: LabelEditorOverlayProps) => {
     if (editingLabelId === null || editingLabelId === "") {
       return;
     }
-    requestAnimationFrame(() => {
+    focusEditor(() => {
       if (inputRef.current) {
         inputRef.current.focus();
         inputRef.current.select();

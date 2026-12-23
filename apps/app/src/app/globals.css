@@ -35,6 +35,30 @@
   --color-selection-border: rgba(74, 106, 239, 0.4);
 }
 
+/* Phones, tablets and narrow windows: canvas first, panels on demand. */
+@custom-variant compact {
+  @media (width < 64rem), (pointer: coarse) {
+    @slot;
+  }
+}
+
+/* Controls inside are big enough for a finger, and iOS doesn't zoom to inputs. */
+@utility touch-targets {
+  @variant compact {
+    & :is(button, input, select, textarea) {
+      min-height: 2.75rem;
+    }
+
+    & button {
+      min-width: 2.75rem;
+    }
+
+    & :is(input, select, textarea) {
+      font-size: 1rem;
+    }
+  }
+}
+
 @layer base {
   html,
   body {

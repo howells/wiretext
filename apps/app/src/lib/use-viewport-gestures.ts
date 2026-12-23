@@ -1,18 +1,34 @@
 import { useGesture } from "@use-gesture/react";
 import { useEffect, useRef } from "react";
 
+import type { useTouchTools } from "@/lib/use-touch-tools";
 import { useEditorStore } from "@/store";
+
+/** Fingers and pens. Mouse events reach the tools directly from the canvas. */
+const isTouch = (event: Event): boolean =>
+  "pointerType" in event && event.pointerType !== "mouse";
+
+interface PinchMemo {
+  distance: number;
+  origin: readonly [number, number];
+}
+
+const isPinchMemo = (memo: unknown): memo is PinchMemo =>
+  typeof memo === "object" && memo !== null && "distance" in memo;
 
 /**
  * Centralised viewport gesture handling via @use-gesture/react.
  *
  * Normalises scroll-to-pan, pinch-to-zoom (Safari GestureEvent + Chrome
- * ctrl+wheel), space+drag pan, and middle-click pan across all browsers.
+ * ctrl+wheel), space+drag pan, and middle-click pan across all browsers. Two
+ * fingers pan and zoom together; one finger is handed to `touch`.
  *
  * Returns `bind` (spread onto the overlay div), plus stable refs that canvas
  * reads to guard tool dispatch.
  */
-export const useViewportGestures = () => {
+export const useViewportGestures = (
+  touch: ReturnType<typeof useTouchTools>
+) => {
   const isPanning = useRef(false);
   const spaceHeld = useRef(false);
 
@@ -59,7 +75,17 @@ export const useViewportGestures = () => {
     {
       // Space+left-click or middle-click → pan.
       // For any other drag, cancel immediately so mouse events reach tools.
-      onDrag: ({ first, delta: [dx, dy], cancel, buttons, event }) => {
+      onDrag: ({ event, ...state }) => {
+        if (isTouch(event)) {
+          touch.onTouchDrag(state);
+          return;
+        }
+        const {
+          buttons,
+          cancel,
+          delta: [dx, dy],
+          first,
+        } = state;
         if (first) {
           const isMiddle = buttons === 4;
           const isSpaceDrag = buttons === 1 && spaceHeld.current;
@@ -82,8 +108,29 @@ export const useViewportGestures = () => {
       // The library's `da` field gives [distance, angle]; `delta` gives the
       // frame-to-frame change. We use `offset` which accumulates from the
       // gesture start so we can derive a smooth multiplicative delta.
-      onPinch: ({ event, offset: [scale], memo }) => {
+      onPinch: ({ da: [distance], event, memo, offset: [scale], origin }) => {
         event?.preventDefault();
+        if (isTouch(event)) {
+          const previous = isPinchMemo(memo) ? memo : { distance, origin };
+          const root =
+            event.target instanceof Element
+              ? event.target.closest("[data-gesture-root]")
+              : null;
+          if (root) {
+            const bounds = root.getBoundingClientRect();
+            panViewport(
+              origin[0] - previous.origin[0],
+              origin[1] - previous.origin[1]
+            );
+            const { zoom } = useEditorStore.getState().viewport;
+            zoomViewport(
+              zoom * (distance / previous.distance - 1),
+              origin[0] - bounds.left,
+              origin[1] - bounds.top
+            );
+          }
+          return { distance, origin };
+        }
         const prevScale = typeof memo === "number" ? memo : 1;
         const delta = scale - prevScale;
 
@@ -103,6 +150,14 @@ export const useViewportGestures = () => {
 
         // memo for next frame
         return scale;
+      },
+
+      onPointerDown: ({ event }) => {
+        if (isTouch(event)) {
+          // Without this the browser replays each tap as mouse events
+          event.preventDefault();
+          touch.onTouchStart();
+        }
       },
 
       // Scroll-to-pan + ctrl/cmd+scroll zoom
@@ -125,6 +180,8 @@ export const useViewportGestures = () => {
         // Listen for left-button (1) and middle-button (4)
         filterTaps: true,
         pointer: { buttons: [1, 4] },
+        // A resting fingertip wobbles more than the default 3px
+        tapsThreshold: 8,
       },
       pinch: {
         eventOptions: { passive: false },

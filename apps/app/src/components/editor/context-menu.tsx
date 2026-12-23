@@ -40,7 +40,9 @@ const MenuItemRow = ({ item }: { item: MenuItem }) => (
   >
     <span>{item.label}</span>
     {item.shortcut !== undefined && item.shortcut !== "" && (
-      <span className="text-[10px] text-text-dim">{item.shortcut}</span>
+      <span className="text-[10px] text-text-dim compact:hidden">
+        {item.shortcut}
+      </span>
     )}
   </button>
 );
@@ -49,9 +51,9 @@ const SubmenuRow = ({ item }: { item: SubMenuItem }) => (
   <div className="group/sub relative">
     <div className="flex w-full items-center justify-between gap-4 rounded px-2 py-1 text-left text-text text-xs transition-colors hover:bg-surface-hover">
       <span>{item.label}</span>
-      <span className="text-[10px] text-text-dim">▸</span>
+      <span className="text-[10px] text-text-dim compact:hidden">▸</span>
     </div>
-    <div className="invisible absolute top-0 left-full ml-1 min-w-[120px] rounded border border-border bg-surface p-1 shadow-lg group-hover/sub:visible">
+    <div className="invisible absolute top-0 left-full ml-1 min-w-[120px] rounded border border-border bg-surface p-1 shadow-lg group-hover/sub:visible compact:visible compact:static compact:border-0 compact:shadow-none">
       {item.items.map((subItem) => (
         <MenuItemRow item={subItem} key={subItem.label} />
       ))}
@@ -220,7 +222,7 @@ const ContextMenuContent = ({
 
   // Close on outside click
   useEffect(() => {
-    const handleMouseDown = (e: MouseEvent) => {
+    const handlePointerDown = (e: PointerEvent) => {
       if (
         menuRef.current &&
         e.target instanceof Node &&
@@ -229,9 +231,9 @@ const ContextMenuContent = ({
         setContextMenu(null);
       }
     };
-    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("pointerdown", handlePointerDown);
     return () => {
-      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [setContextMenu]);
 
@@ -295,7 +297,7 @@ const ContextMenuContent = ({
 
   return (
     <div
-      className="fixed z-50 min-w-[180px] rounded border border-border bg-surface p-1 shadow-lg"
+      className="touch-targets fixed z-50 min-w-[180px] rounded border border-border bg-surface p-1 shadow-lg compact:max-h-[calc(100dvh-1rem)] compact:overflow-y-auto"
       ref={menuRef}
       role="menu"
       style={{ left: contextMenu.x, top: contextMenu.y }}

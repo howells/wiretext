@@ -1,7 +1,6 @@
 "use client";
 
 import { COMPONENT_BY_TYPE } from "@wiretext/engine";
-import type { MouseEvent as ReactMouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { useEditorStore } from "@/store";
@@ -10,7 +9,7 @@ import { connectorTool } from "@/tools/connector";
 import { arrowTool, lineTool } from "@/tools/line";
 import { getHoveredHandle, getResizeCursor, selectTool } from "@/tools/select";
 import { textTool } from "@/tools/text";
-import type { ToolHandler } from "@/tools/types";
+import type { ToolHandler, ToolPointer } from "@/tools/types";
 
 const toolMap: Record<string, ToolHandler> = {
   arrow: arrowTool,
@@ -34,7 +33,7 @@ const getActiveHandler = (): ToolHandler | null => {
  * size and per-type seed content, then flips back to the select tool and selects
  * the new object. Otherwise the event is forwarded to the active tool's handler.
  */
-const onMouseDown = (col: number, row: number, e: ReactMouseEvent) => {
+const onMouseDown = (col: number, row: number, e: ToolPointer) => {
   const pending = useEditorStore.getState().pendingComponent;
   if (pending) {
     const def = COMPONENT_BY_TYPE[pending];
@@ -75,6 +74,10 @@ const onMouseDown = (col: number, row: number, e: ReactMouseEvent) => {
   getActiveHandler()?.onMouseDown?.(col, row, e);
 };
 
+const onCancel = () => {
+  getActiveHandler()?.onCancel?.();
+};
+
 const onMouseUp = (col: number, row: number) => {
   getActiveHandler()?.onMouseUp?.(col, row);
 };
@@ -108,7 +111,7 @@ export const useCanvasEvents = () => {
     []
   );
 
-  const onMouseMove = (col: number, row: number, e: ReactMouseEvent) => {
+  const onMouseMove = (col: number, row: number, e: ToolPointer) => {
     // Detect resize/endpoint handle hover for cursor
     const handle = getHoveredHandle(col, row);
     if (handle === "endpoint") {
@@ -128,5 +131,5 @@ export const useCanvasEvents = () => {
 
   const cursor = hoverCursor ?? baseCursor;
 
-  return { cursor, onMouseDown, onMouseMove, onMouseUp };
+  return { cursor, onCancel, onMouseDown, onMouseMove, onMouseUp };
 };

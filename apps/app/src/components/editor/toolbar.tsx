@@ -8,23 +8,13 @@ import type {
 } from "@wiretext/engine";
 import { useState } from "react";
 
+import { getCompactPanelClass } from "@/lib/compact-panel";
+import type { CompactPanel } from "@/lib/compact-panel";
+import { DRAW_TOOLS } from "@/lib/draw-tools";
 import { useEditorStore } from "@/store";
 
-import { AboutDialog } from "./about-dialog";
+import { PanelHeader } from "./compact-panel";
 import { LayersPanel } from "./layers-panel";
-
-const drawTools: {
-  type: ToolType;
-  label: string;
-  shortcut: string;
-  preview: string;
-}[] = [
-  { label: "Box", preview: "┌─┐", shortcut: "B", type: "box" },
-  { label: "Text", preview: "Aa", shortcut: "T", type: "text" },
-  { label: "Line", preview: "───", shortcut: "L", type: "line" },
-  { label: "Arrow", preview: "──▸", shortcut: "A", type: "arrow" },
-  { label: "Connector", preview: "┌─▸", shortcut: "C", type: "connector" },
-];
 
 const categoryLabels: Record<ComponentCategory, string> = {
   display: "Display",
@@ -60,7 +50,7 @@ const CollapsibleDrawTools = ({
 
       {open && (
         <div className="flex flex-col gap-0.5">
-          {drawTools.map((tool) => (
+          {DRAW_TOOLS.map((tool) => (
             <button
               className={`flex items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
                 activeTool === tool.type ? activeToolClass : inactiveToolClass
@@ -114,7 +104,7 @@ const CollapsibleCategory = ({
       </button>
 
       {open && (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 compact:grid compact:grid-cols-2">
           {items.map((def) => (
             <button
               className={`flex items-center gap-2 rounded px-2 py-1.5 text-left text-xs transition-colors ${
@@ -149,7 +139,7 @@ const CollapsedToolbar = ({
   onExpand: () => void;
   onSelectTool: (type: ToolType) => void;
 }) => (
-  <div className="flex w-10 flex-col items-center gap-1 border-border border-r bg-surface py-2">
+  <div className="flex w-10 flex-col items-center gap-1 border-border border-r bg-surface py-2 compact:hidden">
     {/* Expand */}
     <button
       aria-label="Expand sidebar (P)"
@@ -175,7 +165,7 @@ const CollapsedToolbar = ({
 
     <div className="mx-2 my-1 h-px w-6 bg-border" />
 
-    {drawTools.map((tool) => (
+    {DRAW_TOOLS.map((tool) => (
       <button
         aria-label={`${tool.label} (${tool.shortcut})`}
         className={`flex h-8 w-8 items-center justify-center rounded text-xs ${
@@ -194,14 +184,20 @@ const CollapsedToolbar = ({
 );
 
 const LayersSection = ({
+  inCompactPanel,
   onToggle,
   open,
 }: {
+  inCompactPanel: boolean;
   onToggle: () => void;
   open: boolean;
 }) => (
-  <div className="border-border border-b">
-    <div className="flex items-center justify-between px-3 py-2">
+  <div
+    className={`border-border border-b compact:min-h-0 compact:flex-1 compact:overflow-y-auto compact:border-b-0 ${
+      inCompactPanel ? "" : "compact:hidden"
+    }`}
+  >
+    <div className="flex items-center justify-between px-3 py-2 compact:hidden">
       <button
         className="flex items-center gap-1 text-[10px] text-text-dim uppercase tracking-wider hover:text-text"
         onClick={onToggle}
@@ -211,15 +207,27 @@ const LayersSection = ({
         Layers
       </button>
     </div>
-    {open && (
-      <div className="flex max-h-[50vh] flex-col px-2 pb-2">
-        <LayersPanel />
-      </div>
-    )}
+    <div
+      className={`max-h-[50vh] flex-col px-2 pb-2 compact:flex compact:max-h-none compact:py-2 ${
+        open ? "flex" : "hidden"
+      }`}
+    >
+      <LayersPanel />
+    </div>
   </div>
 );
 
-export const Toolbar = () => {
+interface ToolbarProps {
+  compactPanel: CompactPanel | null;
+  onCloseCompactPanel: () => void;
+  onOpenAbout: () => void;
+}
+
+export const Toolbar = ({
+  compactPanel,
+  onCloseCompactPanel,
+  onOpenAbout,
+}: ToolbarProps) => {
   const activeTool = useEditorStore((s) => s.activeTool);
   const setActiveTool = useEditorStore((s) => s.setActiveTool);
   const expanded = useEditorStore((s) => s.sidebarExpanded);
@@ -227,104 +235,111 @@ export const Toolbar = () => {
   const pendingComponent = useEditorStore((s) => s.pendingComponent);
   const setPendingComponent = useEditorStore((s) => s.setPendingComponent);
   const [layersOpen, setLayersOpen] = useState(true);
-  const [aboutOpen, setAboutOpen] = useState(false);
 
-  if (!expanded) {
-    return (
-      <CollapsedToolbar
-        activeTool={activeTool}
-        onExpand={toggleSidebar}
-        onSelectTool={setActiveTool}
-      />
-    );
-  }
+  const panelOpen = compactPanel === "layers" || compactPanel === "components";
 
   return (
-    <div className="flex w-52 flex-col border-border border-r bg-surface">
-      {/* Logo header */}
-      <div className="flex items-center justify-between border-border border-b px-3 py-2">
-        <button
-          aria-label="About Wiretext"
-          className="font-mono text-text text-xs transition-colors hover:text-accent"
-          onClick={() => {
-            setAboutOpen(true);
-          }}
-          type="button"
-        >
-          ┌─ Wiretext ─┐
-        </button>
-        <button
-          aria-label="Collapse sidebar (P)"
-          className="text-text-dim text-xs hover:text-text"
-          onClick={toggleSidebar}
-          type="button"
-        >
-          &lsaquo;
-        </button>
-      </div>
+    <>
+      {!expanded && (
+        <CollapsedToolbar
+          activeTool={activeTool}
+          onExpand={toggleSidebar}
+          onSelectTool={setActiveTool}
+        />
+      )}
+      <div
+        className={`${expanded ? "flex" : "hidden"} w-52 flex-col border-border border-r bg-surface ${getCompactPanelClass(panelOpen, "left")}`}
+      >
+        <PanelHeader
+          onClose={onCloseCompactPanel}
+          title={compactPanel === "layers" ? "Layers" : "Components"}
+        />
 
-      {/* Layers section (collapsible) */}
-      <LayersSection
-        onToggle={() => {
-          setLayersOpen((v) => !v);
-        }}
-        open={layersOpen}
-      />
-
-      {/* Tools section */}
-      <div className="flex-1 overflow-y-auto">
-        {/* Select tool — standalone */}
-        <div className="p-2">
+        {/* Logo header */}
+        <div className="flex items-center justify-between border-border border-b px-3 py-2 compact:hidden">
           <button
-            className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
-              activeTool === "select" ? activeToolClass : inactiveToolClass
-            }`}
-            onClick={() => {
-              setActiveTool("select");
-            }}
+            aria-label="About Wiretext"
+            className="font-mono text-text text-xs transition-colors hover:text-accent"
+            onClick={onOpenAbout}
             type="button"
           >
-            <span className="w-10 shrink-0 font-mono text-[10px]">↖</span>
-            <span className="flex-1">Select</span>
-            <span className="font-mono text-[10px] opacity-40">V</span>
+            ┌─ Wiretext ─┐
+          </button>
+          <button
+            aria-label="Collapse sidebar (P)"
+            className="text-text-dim text-xs hover:text-text"
+            onClick={toggleSidebar}
+            type="button"
+          >
+            &lsaquo;
           </button>
         </div>
 
-        <div className="mx-2 h-px bg-border" />
+        {/* Layers section (collapsible) */}
+        <LayersSection
+          inCompactPanel={compactPanel === "layers"}
+          onToggle={() => {
+            setLayersOpen((v) => !v);
+          }}
+          open={layersOpen}
+        />
 
-        {/* Drawing tools */}
-        <div className="p-2">
-          <CollapsibleDrawTools
-            activeTool={activeTool}
-            onSelect={setActiveTool}
-          />
-        </div>
+        {/* Tools section */}
+        <div
+          className={`flex-1 overflow-y-auto ${
+            compactPanel === "components" ? "" : "compact:hidden"
+          }`}
+        >
+          {/* Select tool — standalone */}
+          <div className="p-2 compact:hidden">
+            <button
+              className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
+                activeTool === "select" ? activeToolClass : inactiveToolClass
+              }`}
+              onClick={() => {
+                setActiveTool("select");
+              }}
+              type="button"
+            >
+              <span className="w-10 shrink-0 font-mono text-[10px]">↖</span>
+              <span className="flex-1">Select</span>
+              <span className="font-mono text-[10px] opacity-40">V</span>
+            </button>
+          </div>
 
-        <div className="mx-2 h-px bg-border" />
+          <div className="mx-2 h-px bg-border compact:hidden" />
 
-        {/* Component categories */}
-        <div className="p-2">
-          {COMPONENT_CATEGORIES.map((cat, i) => (
-            <div key={cat}>
-              {i > 0 && <div className="mx-0 my-1 h-px bg-border" />}
-              <CollapsibleCategory
-                category={cat}
-                label={categoryLabels[cat]}
-                onSelect={(type) => {
-                  setPendingComponent(type === pendingComponent ? null : type);
-                }}
-                pendingComponent={pendingComponent}
-              />
-            </div>
-          ))}
+          {/* Drawing tools */}
+          <div className="p-2 compact:hidden">
+            <CollapsibleDrawTools
+              activeTool={activeTool}
+              onSelect={setActiveTool}
+            />
+          </div>
+
+          <div className="mx-2 h-px bg-border compact:hidden" />
+
+          {/* Component categories */}
+          <div className="p-2">
+            {COMPONENT_CATEGORIES.map((cat, i) => (
+              <div key={cat}>
+                {i > 0 && <div className="mx-0 my-1 h-px bg-border" />}
+                <CollapsibleCategory
+                  category={cat}
+                  label={categoryLabels[cat]}
+                  onSelect={(type) => {
+                    setPendingComponent(
+                      type === pendingComponent ? null : type
+                    );
+                    onCloseCompactPanel();
+                  }}
+                  pendingComponent={pendingComponent}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-      <AboutDialog
-        onClose={() => {
-          setAboutOpen(false);
-        }}
-        open={aboutOpen}
-      />
-    </div>
+    </>
   );
 };

@@ -18,7 +18,7 @@ export const StatusBar = ({ onOpenMcp }: StatusBarProps) => {
   const pendingComponent = useEditorStore((s) => s.pendingComponent);
   const snapEnabled = useEditorStore((s) => s.snapEnabled);
   return (
-    <div className="flex h-7 shrink-0 items-center gap-4 border-border border-t bg-surface px-3 text-text-dim text-xs">
+    <div className="flex h-7 shrink-0 items-center gap-4 border-border border-t bg-surface px-3 text-text-dim text-xs compact:hidden">
       <span className="w-16">
         {hoverCol},{hoverRow}
       </span>

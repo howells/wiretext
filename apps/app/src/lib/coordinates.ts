@@ -105,7 +105,8 @@ export const fitViewport = (
   const contentWidth = (maxCol - minCol) * metrics.charWidth;
   const contentHeight = (maxRow - minRow) * metrics.lineHeight;
 
-  const PADDING = 60;
+  // Phones can't spare the usual margin
+  const PADDING = canvasWidth < 640 || canvasHeight < 400 ? 16 : 60;
   const availW = canvasWidth - PADDING * 2;
   const availH = canvasHeight - PADDING * 2;
 
@@ -123,4 +124,27 @@ export const fitViewport = (
     (canvasHeight - scaledH) / 2 - minRow * metrics.lineHeight * zoom;
 
   return { panX, panY, zoom };
+};
+
+/** iOS zooms the whole page when the focused text is smaller than this. */
+const MIN_EDIT_FONT_PX = 16;
+const CANVAS_FONT_PX = 14;
+
+/**
+ * Viewport for editing an object's text on a touch screen: large enough to read
+ * and near the top, clear of the on-screen keyboard.
+ */
+export const getTextEditViewport = (
+  center: GridPoint,
+  zoom: number,
+  canvasWidth: number,
+  canvasHeight: number,
+  metrics: CharMetrics
+): Viewport => {
+  const editZoom = Math.max(zoom, MIN_EDIT_FONT_PX / CANVAS_FONT_PX);
+  return {
+    panX: canvasWidth / 2 - center.col * metrics.charWidth * editZoom,
+    panY: canvasHeight / 4 - center.row * metrics.lineHeight * editZoom,
+    zoom: editZoom,
+  };
 };

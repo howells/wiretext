@@ -4,6 +4,7 @@ import type { CharMetrics } from "@wiretext/engine";
 import { useEffect, useRef } from "react";
 
 import { gridToScreen } from "@/lib/coordinates";
+import { focusEditor } from "@/lib/focus-editor";
 import { useEditorStore } from "@/store";
 
 interface TextEditorOverlayProps {
@@ -43,7 +44,7 @@ export const TextEditorOverlay = ({ metrics }: TextEditorOverlayProps) => {
       readyTimer = setTimeout(() => {
         canBlurRef.current = true;
       }, 100);
-      requestAnimationFrame(() => {
+      focusEditor(() => {
         textareaRef.current?.focus();
       });
     }

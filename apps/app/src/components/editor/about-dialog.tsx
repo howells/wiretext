@@ -45,7 +45,7 @@ export const AboutDialog = ({ open, onClose }: AboutDialogProps) => (
     subtitle="Unicode wireframe design tool"
     title="┌─ Wiretext ─┐"
   >
-    <div className="flex-1 overflow-y-auto">
+    <div className="min-h-0 overflow-y-auto">
       <div className="border-border border-b px-5 py-4">
         <p className="text-text-dim text-xs leading-relaxed">
           Figma, but everything is text. What started as a joke turns out to be
@@ -64,7 +64,7 @@ export const AboutDialog = ({ open, onClose }: AboutDialogProps) => (
         </p>
       </div>
 
-      <div className="px-5 py-4">
+      <div className="px-5 py-4 pointer-coarse:hidden">
         <h3 className="mb-3 text-[10px] text-text-dim uppercase tracking-wider">
           Keyboard Shortcuts
         </h3>

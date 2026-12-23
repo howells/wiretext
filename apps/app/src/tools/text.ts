@@ -1,9 +1,8 @@
 import type { Layer, TextObject, WireObject } from "@wiretext/engine";
-import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { useEditorStore } from "@/store";
 
-import type { ToolHandler } from "./types";
+import type { ToolHandler, ToolPointer } from "./types";
 
 let creating = false;
 
@@ -39,7 +38,7 @@ const hitTestText = (
 export const textTool: ToolHandler = {
   cursor: "text",
   name: "text",
-  onMouseDown(col: number, row: number, e: ReactMouseEvent) {
+  onMouseDown(col: number, row: number, e: ToolPointer) {
     // Guard against double-fire (React Strict Mode / event replay)
     if (creating) {
       return;

@@ -123,6 +123,7 @@ const LayerRowToggles = ({
     <>
       {/* Expand/collapse toggle */}
       <button
+        aria-label={isExpanded ? "Collapse layer" : "Expand layer"}
         className="shrink-0 text-[10px] text-text-dim"
         onClick={(e) => {
           e.stopPropagation();
@@ -214,7 +215,7 @@ const DeleteLayerButton = ({ layerId }: { layerId: string }) => {
   return (
     <button
       aria-label="Delete layer"
-      className="shrink-0 text-text-dim text-xs opacity-0 transition-opacity hover:text-text group-hover:opacity-100"
+      className="shrink-0 text-text-dim text-xs opacity-0 transition-opacity hover:text-text group-hover:opacity-100 compact:opacity-100"
       onClick={(e) => {
         e.stopPropagation();
         deleteLayer(layerId);
@@ -288,7 +289,7 @@ const SortableLayerRow = ({
   return (
     <div ref={setNodeRef} style={style}>
       <div
-        className={`group flex h-7 w-full cursor-pointer items-center gap-1 rounded px-1.5 text-left text-xs transition-colors ${
+        className={`group flex h-7 w-full touch-manipulation cursor-pointer items-center gap-1 rounded px-1.5 text-left text-xs transition-colors compact:h-11 compact:gap-0 ${
           isActive
             ? "bg-surface-hover text-text"
             : "text-text-dim hover:bg-surface-hover hover:text-text"
@@ -306,7 +307,7 @@ const SortableLayerRow = ({
       >
         {/* Drag handle */}
         <span
-          className="shrink-0 cursor-grab text-text-dim/50 hover:text-text-dim"
+          className="shrink-0 cursor-grab text-text-dim/50 hover:text-text-dim compact:flex compact:size-11 compact:touch-none compact:items-center compact:justify-center"
           suppressHydrationWarning
           {...attributes}
           {...listeners}

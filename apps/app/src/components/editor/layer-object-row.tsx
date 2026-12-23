@@ -161,7 +161,7 @@ export const SortableObjectRow = ({
 
   return (
     <div
-      className={`flex h-6 w-full items-center gap-1 rounded pr-1 pl-5 text-left text-[11px] ${
+      className={`flex h-6 w-full touch-manipulation items-center gap-1 rounded pr-1 pl-5 text-left text-[11px] compact:h-11 compact:text-xs ${
         isSelected
           ? "bg-accent/20 text-text"
           : "text-text-dim hover:bg-surface-hover hover:text-text"
@@ -171,7 +171,7 @@ export const SortableObjectRow = ({
     >
       {!isLocked && (
         <span
-          className="cursor-grab text-text-dim/50 hover:text-text-dim"
+          className="cursor-grab text-text-dim/50 hover:text-text-dim compact:flex compact:size-11 compact:touch-none compact:items-center compact:justify-center"
           suppressHydrationWarning
           {...attributes}
           {...listeners}
