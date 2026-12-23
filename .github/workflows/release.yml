@@ -203,6 +203,9 @@ jobs:
       # --provenance is passed explicitly. npm documents trusted publishing as
       # attaching provenance by itself; measured as a controlled pair on
       # @howells/lint, the flag is what actually attaches it.
+      #
+      # --loglevel verbose because npm otherwise reports a refused trusted
+      # publisher as a plain "need auth", with the registry's reason left out.
       - name: Publish
         if: ${{ !inputs.dry_run }}
         run: |
@@ -213,7 +216,7 @@ jobs:
             echo "::error::expected 1 tarball, found ${#tarballs[@]}"
             exit 1
           fi
-          npm publish "${tarballs[0]}" --provenance
+          npm publish "${tarballs[0]}" --provenance --loglevel verbose
 
       # Proves anonymous consumers can reach the release, which a successful
       # publish does not prove on its own. No credentials exist on this runner -
