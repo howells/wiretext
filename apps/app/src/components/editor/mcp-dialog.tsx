@@ -221,7 +221,7 @@ export const McpDialog = ({ open, onClose }: McpDialogProps) => (
     title="MCP Server"
     widthClass="w-[560px]"
   >
-    <div className="flex-1 overflow-y-auto">
+    <div className="min-h-0 overflow-y-auto">
       <InstallSection />
       <ToolsSection />
       <ComponentsSection />

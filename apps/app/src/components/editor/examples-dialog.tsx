@@ -52,7 +52,7 @@ export const ExamplesDialog = ({
       subtitle="Load a layout into the editor"
       title="Examples"
     >
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-h-0 overflow-y-auto">
         {layouts === null ? (
           <p className="px-5 py-4 text-text-dim text-xs">Loading examples…</p>
         ) : (

@@ -137,7 +137,7 @@ export const ExportDialog = ({ open, onClose }: ExportDialogProps) => {
     >
       <FormatTabs format={format} onSelect={setFormat} />
 
-      <div className="flex-1 overflow-auto p-4">
+      <div className="min-h-0 overflow-auto p-4">
         <pre className="max-h-80 overflow-auto whitespace-pre rounded border border-border bg-bg p-3 font-mono text-text text-xs leading-[1.5]">
           {output}
         </pre>
