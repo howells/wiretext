@@ -22,6 +22,9 @@ const makeComponent = (
   ...overrides,
 });
 
+const renderTable = (obj: ComponentObject): string[] =>
+  gridToString(compose([obj], { cols: 18, rows: 6 })).split("\n");
+
 describe("compose", () => {
   // avatar (bordered)
   it("avatar renders spaced initials from label centered inside border", () => {
@@ -97,6 +100,34 @@ describe("compose", () => {
     const grid = compose([avatar], { cols: 10, rows: 5 });
     // midCol = 0 + 1 + floor((3-1)/2) = 2, midRow = floor(3/2) = 1
     expect(must(grid[1])[2]).toBe(":");
+  });
+
+  it("table header rule meets both sides and the last column fills to the border", () => {
+    const table: ComponentObject = {
+      borderStyle: "single",
+      columns: ["A", "Last"],
+      componentType: "table",
+      filterable: true,
+      height: 6,
+      id: "1",
+      layerId: "layer-1",
+      position: { col: 0, row: 0 },
+      rows: [["1", "123456"]],
+      type: "component",
+      width: 18,
+      zIndex: 0,
+    };
+    expect(renderTable(table)).toEqual([
+      "┌───────┬────────┐",
+      "│ A   ▾ │ La…  ▾ │",
+      "├───────┼────────┤",
+      "│ 1     │ 123456 │",
+      "│       │        │",
+      "└───────┴────────┘",
+    ]);
+    expect(renderTable({ ...table, borderStyle: "heavy" })[2]).toBe(
+      "┣───────┼────────┫"
+    );
   });
 
   // list (borderless)

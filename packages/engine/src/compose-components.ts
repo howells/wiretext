@@ -95,26 +95,39 @@ const stampComponentRadio: ComponentStamper = (grid, obj, col, row) => {
   stampComponentToggleRow(grid, obj, col, row, indicator, "Radio");
 };
 
+/**
+ * Distance from each column's left rule to its right one. Columns share the
+ * width evenly and the last one takes the remainder, so it ends at the border.
+ */
+const getTableColumnWidths = (width: number, numCols: number): number[] => {
+  const colW = Math.floor((width - 2) / numCols);
+  return Array.from({ length: numCols }, (_, i) =>
+    i === numCols - 1 ? width - 1 - i * colW : colW
+  );
+};
+
 const stampTableHeaders = (
   grid: string[][],
   cols: string[],
   col: number,
   row: number,
-  colW: number,
+  colWidths: number[],
   height: number,
   filterable: boolean
 ): void => {
+  const [colW = 0] = colWidths;
   for (const [i, colName] of cols.entries()) {
+    const ownW = colWidths[i] ?? colW;
     const headerCol = col + 1 + i * colW;
     const filterSpace = filterable ? 3 : 0;
     stampText(
       grid,
       headerCol + 1,
       row + 1,
-      truncate(colName, colW - 3 - filterSpace)
+      truncate(colName, ownW - 3 - filterSpace)
     );
     if (filterable) {
-      setChar(grid, headerCol + colW - 3, row + 1, "▾");
+      setChar(grid, headerCol + ownW - 3, row + 1, "▾");
     }
 
     if (i > 0) {
@@ -134,10 +147,10 @@ const stampTableDataRows = (
   dataRows: string[][],
   col: number,
   row: number,
-  numCols: number,
-  colW: number,
+  colWidths: number[],
   maxVisibleRows: number
 ): void => {
+  const [colW = 0] = colWidths;
   const visibleCount = Math.min(dataRows.length, maxVisibleRows);
   for (let r = 0; r < visibleCount; r += 1) {
     const gridRow = row + 3 + r;
@@ -145,13 +158,13 @@ const stampTableDataRows = (
     if (!dataRow) {
       continue;
     }
-    for (let c = 0; c < numCols; c += 1) {
+    for (const [c, ownW] of colWidths.entries()) {
       const cellValue = dataRow[c] ?? "";
       if (cellValue.length === 0) {
         continue;
       }
       const cellCol = col + 1 + c * colW;
-      stampText(grid, cellCol + 1, gridRow, truncate(cellValue, colW - 3));
+      stampText(grid, cellCol + 1, gridRow, truncate(cellValue, ownW - 3));
     }
   }
 };
@@ -161,26 +174,27 @@ const stampComponentTable: ComponentStamper = (grid, obj, col, row) => {
     return;
   }
   const cols = obj.columns ?? [];
-  const numCols = cols.length;
-  if (numCols === 0) {
+  if (cols.length === 0) {
     return;
   }
-  const innerW = obj.width - 2;
-  const colW = Math.floor(innerW / numCols);
+  const colWidths = getTableColumnWidths(obj.width, cols.length);
 
-  stampHLine(grid, col + 1, row + 2, innerW);
+  const chars = getBoxChars(obj.borderStyle);
+  stampHLine(grid, col + 1, row + 2, obj.width - 2);
+  forceSetChar(grid, col, row + 2, chars.teeRight);
+  forceSetChar(grid, col + obj.width - 1, row + 2, chars.teeLeft);
   stampTableHeaders(
     grid,
     cols,
     col,
     row,
-    colW,
+    colWidths,
     obj.height,
     obj.filterable === true
   );
 
   const dataRows = obj.rows ?? [];
-  stampTableDataRows(grid, dataRows, col, row, numCols, colW, obj.height - 4);
+  stampTableDataRows(grid, dataRows, col, row, colWidths, obj.height - 4);
 };
 
 const stampComponentTitleBar = (

@@ -203,6 +203,7 @@ export interface ParsedArgs {
   dryRun: boolean;
   filePath: string | undefined;
   hashValue: string | undefined;
+  help: boolean;
   jsonFlag: boolean;
   shouldCopy: boolean;
   shouldOpen: boolean;
@@ -211,16 +212,18 @@ export interface ParsedArgs {
 const BOOLEAN_FLAGS: Record<string, keyof ParsedArgs> = {
   "--copy": "shouldCopy",
   "--dry-run": "dryRun",
+  "--help": "help",
   "--json": "jsonFlag",
   "--open": "shouldOpen",
   "-c": "shouldCopy",
+  "-h": "help",
   "-o": "shouldOpen",
 };
 
 /**
  * Parse argv into a flat options record. Grammar:
  *   - boolean flags from {@link BOOLEAN_FLAGS} (`--json`, `--open`/`-o`,
- *     `--copy`/`-c`, `--dry-run`)
+ *     `--copy`/`-c`, `--dry-run`, `--help`/`-h`), valid before or after the command
  *   - `--output json` — agent-friendly alias for `--json`
  *   - `--base-url <url>` and `--hash <url|hash>` each consume the next token
  *   - everything else is positional: `[0]` is the command, `[1]` the file path
@@ -271,6 +274,7 @@ export const parseArgs = (args: string[]): ParsedArgs => {
     dryRun: booleans.dryRun ?? false,
     filePath: positional[1],
     hashValue,
+    help: booleans.help ?? false,
     jsonFlag: booleans.jsonFlag ?? false,
     shouldCopy: booleans.shouldCopy ?? false,
     shouldOpen: booleans.shouldOpen ?? false,

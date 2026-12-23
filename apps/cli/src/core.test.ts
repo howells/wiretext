@@ -187,6 +187,18 @@ describe("parseArgs", () => {
     expect(parsed.shouldCopy).toBe(true);
   });
 
+  it("accepts --help and -h with or without a command", () => {
+    for (const args of [
+      ["--help"],
+      ["-h"],
+      ["create", "--help"],
+      ["render", "-h"],
+    ]) {
+      expect(parseArgs(args).help).toBe(true);
+    }
+    expect(parseArgs(["render"]).help).toBe(false);
+  });
+
   it("captures --base-url and --hash values", () => {
     const parsed = parseArgs([
       "share",

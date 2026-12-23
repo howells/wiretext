@@ -364,6 +364,7 @@ const printHelp = (mode: OutputMode): void => {
         "--copy, -c": "Copy URL to clipboard (create/share)",
         "--dry-run": "Validate without posting (share only)",
         "--hash <url|hash>": "Share an existing hash URL (share only)",
+        "--help, -h": "Show this help, on its own or after any command",
         "--json": "Structured JSON output (auto-enabled when piped)",
         "--open, -o": "Open URL in default browser (create/share)",
       },
@@ -392,6 +393,7 @@ Options:
   --dry-run             (share only) Validate without posting to the API
   --base-url <url>      Base URL (default: ${DEFAULT_BASE_URL})
   --hash <url|hash>     (share only) Share an existing hash URL
+  --help, -h            Show this help, on its own or after any command
 
 Input: JSON from file argument or stdin
 Format: { "objects": [...], "layers": [...] } or bare [...]
@@ -416,12 +418,7 @@ const main = async (): Promise<void> => {
   const parsed = parseArgs(process.argv.slice(2));
   const mode = detectMode(parsed.jsonFlag);
 
-  if (
-    parsed.cmd === undefined ||
-    parsed.cmd === "" ||
-    parsed.cmd === "--help" ||
-    parsed.cmd === "-h"
-  ) {
+  if (parsed.help || parsed.cmd === undefined || parsed.cmd === "") {
     printHelp(mode);
     process.exit(0);
   }
