@@ -154,7 +154,7 @@ export const useViewportGestures = (
 
       onPointerDown: ({ event }) => {
         if (isTouch(event)) {
-          // Without this the browser replays each tap as mouse events
+          // Without this most browsers replay each tap as mouse events
           event.preventDefault();
           touch.onTouchStart([event.clientX, event.clientY], event.isPrimary);
         }

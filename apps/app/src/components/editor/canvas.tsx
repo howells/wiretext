@@ -349,6 +349,10 @@ export const Canvas = ({
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
+        onTouchEnd={(e) => {
+          // Safari replays each tap as mouse events unless this is cancelled
+          e.preventDefault();
+        }}
         ref={overlayRef}
         role="none"
       />
