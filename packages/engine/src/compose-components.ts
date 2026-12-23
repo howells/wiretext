@@ -349,7 +349,7 @@ const stampComponentDivider: ComponentStamper = (grid, obj, col, row) => {
 
 const stampComponentToggleSwitch: ComponentStamper = (grid, obj, col, row) => {
   const on = obj.checked === true;
-  const toggle = on ? "[●──]" : "[──●]";
+  const toggle = on ? "[──●]" : "[●──]";
   stampText(grid, col, row, toggle);
   const toggleLabel = obj.label ?? "Toggle";
   const maxLen = obj.width - 6;

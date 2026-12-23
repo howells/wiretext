@@ -4,6 +4,7 @@ export interface BoxChars {
   bottomLeft: string;
   bottomRight: string;
   horizontal: string;
+  /** Tees join the border to a light rule, whatever the border's own weight. */
   teeLeft: string;
   teeRight: string;
   topLeft: string;
@@ -26,8 +27,8 @@ const DOUBLE_BOX: BoxChars = {
   bottomLeft: "╚",
   bottomRight: "╝",
   horizontal: "═",
-  teeLeft: "╣",
-  teeRight: "╠",
+  teeLeft: "╢",
+  teeRight: "╟",
   topLeft: "╔",
   topRight: "╗",
   vertical: "║",
@@ -48,8 +49,8 @@ const HEAVY_BOX: BoxChars = {
   bottomLeft: "┗",
   bottomRight: "┛",
   horizontal: "━",
-  teeLeft: "┫",
-  teeRight: "┣",
+  teeLeft: "┨",
+  teeRight: "┠",
   topLeft: "┏",
   topRight: "┓",
   vertical: "┃",

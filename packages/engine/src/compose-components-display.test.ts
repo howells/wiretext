@@ -184,7 +184,7 @@ describe("compose", () => {
     };
     const result = gridToString(compose([toggle], { cols: 25, rows: 3 }));
     expect(result).not.toContain("┌");
-    expect(result).toContain("[──●]");
+    expect(result).toContain("[●──]");
   });
 
   it("toggle renders on state when checked=true", () => {
@@ -201,7 +201,7 @@ describe("compose", () => {
       zIndex: 0,
     };
     const result = gridToString(compose([toggle], { cols: 25, rows: 3 }));
-    expect(result).toContain("[●──]");
+    expect(result).toContain("[──●]");
   });
 
   it("toggle renders label after the switch indicator", () => {

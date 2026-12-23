@@ -204,7 +204,7 @@ export const componentSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      "For checkbox ([✓]/[ ]), radio ((●)/( )), and toggle ([●──]/[──●]). Default: false."
+      "For checkbox ([✓]/[ ]), radio ((●)/( )), and toggle ([──●]/[●──]). Default: false."
     ),
   columns: z
     .array(z.string())

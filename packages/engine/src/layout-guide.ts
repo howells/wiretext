@@ -57,7 +57,7 @@ COMPONENT SIZES:
 - navbar: height 3
 - image: default 20×10, bordered with ░ fill and centered label/icon
 - divider: height 1, borderless ─── line (optional centered label)
-- toggle: height 1, borderless [●──] or [──●] + label, uses checked field
+- toggle: height 1, borderless [──●] on or [●──] off + label, uses checked field
 - alert: default 40×5, bordered with icon prefix (i ! x ✓) per alertType
 - breadcrumb: height 1, borderless items joined by separator
 - avatar: default 5×3, bordered with 1-2 char initials from label or single icon char

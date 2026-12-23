@@ -126,7 +126,10 @@ describe("compose", () => {
       "└───────┴────────┘",
     ]);
     expect(renderTable({ ...table, borderStyle: "heavy" })[2]).toBe(
-      "┣───────┼────────┫"
+      "┠───────┼────────┨"
+    );
+    expect(renderTable({ ...table, borderStyle: "double" })[2]).toBe(
+      "╟───────┼────────╢"
     );
   });
 
