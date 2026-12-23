@@ -1,6 +1,6 @@
 # wiretext
 
-Unicode wireframe design tool: structured JSON in, ASCII/Unicode layouts out, via a web editor (`apps/app`), CLI (`apps/cli`) and MCP server (`apps/mcp`).
+Unicode wireframe design tool: structured JSON in, ASCII/Unicode layouts out, via a web editor and hosted MCP server (`apps/app`, MCP at `/mcp`) and a CLI (`apps/cli`). Nothing is published to npm.
 
 ## Agent skills
 

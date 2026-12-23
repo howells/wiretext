@@ -132,30 +132,6 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3
 
-  apps/mcp:
-    devDependencies:
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.29.0
-        version: 1.32.3(zod@4.4.3)
-      '@types/node':
-        specifier: ^26.1.1
-        version: 26.1.1
-      '@wiretext/engine':
-        specifier: workspace:*
-        version: link:../../packages/engine
-      '@wiretext/schemas':
-        specifier: workspace:*
-        version: link:../../packages/schemas
-      tsup:
-        specifier: ^9.0.0
-        version: 9.0.0(jiti@2.7.0)(postcss@8.5.35)(typescript@6.0.3)(yaml@2.9.0)
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-
   packages/engine:
     dependencies:
       lz-string:

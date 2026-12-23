@@ -87,10 +87,10 @@ Object types: `box`, `text`, `line`, `arrow`, `connector`, `component`. Componen
 
 ## MCP Server
 
-For typed tool invocation without shell escaping, use the MCP server instead:
+For typed tool invocation without shell escaping, add the hosted MCP server instead:
 
-```bash
-npx @wiretext/mcp
+```text
+https://wiretext.app/mcp
 ```
 
-Exposes `create_wireframe` and `render_wireframe` tools with Zod-validated schemas over stdio JSON-RPC.
+It exposes `create_wireframe`, `render_wireframe` and `read_wireframe`.

@@ -6,7 +6,7 @@ Wiretext is a Unicode wireframe design tool for generating editable layouts as p
 
 The public value is the reusable tooling:
 
-- `@wiretext/mcp` — MCP server for typed wireframe generation from AI assistants, published on npm
+- `https://wiretext.app/mcp` — MCP server that lets AI assistants draw wireframes and read back your edits
 - `wiretext` — CLI for rendering, creating, and sharing wireframes, run from this repo
 - `@wiretext/engine` — layout, composition, validation, sharing, and rendering engine
 - `@wiretext/schemas` — Zod schemas for tool and document contracts
@@ -17,21 +17,19 @@ The public value is the reusable tooling:
 
 ## MCP
 
-Run the MCP server with nothing to install first:
+Add this address to your AI assistant. There is nothing to install and no login:
+
+```text
+https://wiretext.app/mcp
+```
+
+For Claude Code:
 
 ```bash
-npx -y @wiretext/mcp
+claude mcp add --transport http wiretext https://wiretext.app/mcp
 ```
 
-For Codex:
-
-```toml
-[mcp_servers.wiretext]
-command = "npx"
-args = ["-y", "@wiretext/mcp"]
-```
-
-See [`apps/mcp/README.md`](./apps/mcp/README.md) for Claude and Cursor. The MCP server exposes typed tools for rendering wireframes and creating editable Wiretext URLs without shell escaping.
+See [`docs/mcp.md`](./docs/mcp.md) for Claude, ChatGPT, Cursor and Codex, and for what each tool does.
 
 ## CLI
 
@@ -76,7 +74,7 @@ Wiretext is designed for coding agents and design agents:
 
 ## Hosted vs self-hosted
 
-Most of Wiretext runs entirely offline. Only short-link sharing touches a hosted service.
+Drawing in the editor and most CLI commands need no server. Short links and the MCP server use a hosted service.
 
 **Fully offline (no network, no keys):**
 
@@ -84,18 +82,18 @@ Most of Wiretext runs entirely offline. Only short-link sharing touches a hosted
 - `wiretext create` — encodes the document into a fragment URL (`https://wiretext.app/#…`); the payload lives in the URL hash, so nothing is uploaded
 - `wiretext share --dry-run` — validates and reports encoded size without posting
 - `wiretext schema` and `wiretext context`
-- The MCP `render_wireframe` tool
 
 **Hits the hosted API:**
 
-- `wiretext share` (without `--dry-run`) and the MCP `create_wireframe` tool `POST` to `https://wiretext.app/api/share` and return a short `/w/:id` URL. Point them at your own deployment with the CLI `--base-url` flag or the MCP `baseUrl` parameter.
+- `wiretext share` (without `--dry-run`) sends a `POST` to `https://wiretext.app/api/share` and returns a short `/w/:id` URL. Point it at your own deployment with `--base-url`.
+- The MCP server draws on the server. `render_wireframe` stores nothing; `create_wireframe` stores the wireframe and returns a short `/w/:id` URL. Your own deployment serves the same tools at its own `/mcp`.
 
-**Self-hosting the share endpoint** needs an Upstash Redis instance:
+**Self-hosting short links** needs an Upstash Redis instance:
 
 - `UPSTASH_REDIS_REST_URL`
 - `UPSTASH_REDIS_REST_TOKEN`
 
-Without these, `/api/share` responds `503` and short links are unavailable — but the editor itself, `wiretext create`, and hash-URL (`#…`) sharing keep working, because the document is carried in the URL rather than stored server-side.
+Without these, `/api/share` responds `503` and short links are unavailable, including through MCP — but the editor itself, the MCP `render_wireframe` tool, `wiretext create`, and hash-URL (`#…`) sharing keep working, because the document is carried in the URL rather than stored server-side.
 
 `NEXT_PUBLIC_POSTHOG_KEY` is optional. Analytics is a no-op when it is unset, so a keyless clone still gets the full editor with hash-URL sharing.
 
@@ -105,9 +103,8 @@ See `apps/app/.env.example` for the annotated variable list.
 
 ```text
 apps/
-  app/      Hosted web editor
+  app/      Hosted web editor and MCP server
   cli/      `wiretext` CLI, run from this repo
-  mcp/      Published `@wiretext/mcp` server
 packages/
   engine/   Layout and rendering engine
   schemas/  Shared Zod schemas

@@ -1,28 +1,25 @@
 # Wiretext MCP Server
 
-An [MCP](https://modelcontextprotocol.io) server that lets AI assistants generate wireframes programmatically. Returns editable Wiretext URLs or renders ASCII art directly.
+An [MCP](https://modelcontextprotocol.io) server that lets AI assistants draw wireframes and read back your edits. It is part of the web app, so there is nothing to install and no login:
 
-## Install
-
-### Claude Desktop
-
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "wiretext": {
-      "command": "npx",
-      "args": ["-y", "@wiretext/mcp"]
-    }
-  }
-}
+```text
+https://wiretext.app/mcp
 ```
+
+## Connect
+
+### Claude (web and desktop)
+
+Open [Connectors](https://claude.ai/customize/connectors), choose **Add custom connector**, and paste the address.
+
+### ChatGPT
+
+On the Plugins page, choose **Add custom MCP server**, and paste the address with no authentication. Your plan or workspace settings may not allow custom servers.
 
 ### Claude Code
 
 ```bash
-claude mcp add wiretext -- npx -y @wiretext/mcp
+claude mcp add --transport http wiretext https://wiretext.app/mcp
 ```
 
 ### Cursor
@@ -33,8 +30,7 @@ Add to `.cursor/mcp.json`:
 {
   "mcpServers": {
     "wiretext": {
-      "command": "npx",
-      "args": ["-y", "@wiretext/mcp"]
+      "url": "https://wiretext.app/mcp"
     }
   }
 }
@@ -46,25 +42,32 @@ Add to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.wiretext]
-command = "npx"
-args = ["-y", "@wiretext/mcp"]
+url = "https://wiretext.app/mcp"
 ```
 
 ## Tools
 
 ### `create_wireframe`
 
-Generate an editable Wiretext URL from wire objects.
-
-```
-"Create a wireframe with a navbar, a sidebar with navigation links, and a main content area with a card grid"
-```
-
-Returns a short URL like `https://wiretext.app/w/abc12345` that opens in the editor for further editing.
+Saves a wireframe and returns a short link like `https://wiretext.app/w/abc12345` that opens in the editor. The link is permanent, and anyone who has it can open it.
 
 ### `render_wireframe`
 
-Render wire objects as ASCII art. Useful for previewing layouts inline.
+Returns a wireframe as text, for checking a layout before making a link. Nothing is stored.
+
+### `read_wireframe`
+
+Takes a Wiretext link and returns the drawing as text, plus its layers and objects as JSON.
+
+A link never changes once it is made. To show your assistant an edit, press **Share** in the editor and give it the new link.
+
+## Limits
+
+The hosted server allows each IP address 120 requests a minute, of which 20 can create links. A wireframe can have up to 500 objects, and a drawing can cover up to 100,000 cells.
+
+## Self-hosting
+
+A deployment of `apps/app` serves the same endpoint at its own `/mcp`. Creating and reading short links there needs the Upstash credentials described in the [README](../README.md#hosted-vs-self-hosted). Without them there is also no rate limit.
 
 ## Object Types
 

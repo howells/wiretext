@@ -12,47 +12,46 @@ interface McpDialogProps {
   open: boolean;
 }
 
-interface InstallConfig {
+interface ConnectOption {
   code: string;
   name: string;
-  path?: string;
+  /** The file or settings screen the code goes in. */
+  where?: string;
 }
 
-const INSTALL_CONFIGS: InstallConfig[] = [
+const MCP_URL = "https://wiretext.app/mcp";
+
+const CONNECT_OPTIONS: ConnectOption[] = [
   {
-    code: "claude mcp add wiretext -- npx -y @wiretext/mcp",
+    code: MCP_URL,
+    name: "Claude",
+    where: "Connectors → Add custom connector",
+  },
+  {
+    code: MCP_URL,
+    name: "ChatGPT",
+    where: "Plugins → Add custom MCP server",
+  },
+  {
+    code: `claude mcp add --transport http wiretext ${MCP_URL}`,
     name: "Claude Code",
   },
   {
     code: `{
   "mcpServers": {
     "wiretext": {
-      "command": "npx",
-      "args": ["-y", "@wiretext/mcp"]
-    }
-  }
-}`,
-    name: "Claude Desktop",
-    path: "~/Library/Application Support/Claude/claude_desktop_config.json",
-  },
-  {
-    code: `{
-  "mcpServers": {
-    "wiretext": {
-      "command": "npx",
-      "args": ["-y", "@wiretext/mcp"]
+      "url": "${MCP_URL}"
     }
   }
 }`,
     name: "Cursor",
-    path: ".cursor/mcp.json",
+    where: ".cursor/mcp.json",
   },
   {
     code: `[mcp_servers.wiretext]
-command = "npx"
-args = ["-y", "@wiretext/mcp"]`,
+url = "${MCP_URL}"`,
     name: "Codex",
-    path: "~/.codex/config.toml",
+    where: "~/.codex/config.toml",
   },
 ];
 
@@ -115,20 +114,23 @@ const CopyButton = ({ text }: { text: string }) => {
   );
 };
 
-const InstallSection = () => (
+const ConnectSection = () => (
   <div className="border-border border-b px-5 py-4">
     <h3 className="mb-3 text-[10px] text-text-dim uppercase tracking-wider">
-      Install
+      Connect
     </h3>
+    <p className="mb-3 text-[11px] text-text-dim">
+      Nothing to install, and no login. Add the address to your assistant:
+    </p>
     <div className="flex flex-col gap-3">
-      {INSTALL_CONFIGS.map((cfg) => (
+      {CONNECT_OPTIONS.map((cfg) => (
         <div key={cfg.name}>
           <span className="font-mono text-accent text-xs">{cfg.name}</span>
-          {cfg.path !== undefined && cfg.path !== "" && (
-            <span className="ml-2 text-[10px] text-text-dim">{cfg.path}</span>
+          {cfg.where !== undefined && (
+            <span className="ml-2 text-[10px] text-text-dim">{cfg.where}</span>
           )}
           <div className="relative mt-1">
-            <pre className="overflow-x-auto rounded border border-border bg-bg p-2.5 pr-14 font-mono text-[11px] text-text leading-relaxed">
+            <pre className="overflow-x-auto rounded border border-border bg-bg p-2.5 pr-14 font-mono text-[11px] text-text leading-relaxed compact:min-h-15 compact:content-center">
               {cfg.code}
             </pre>
             <CopyButton text={cfg.code} />
@@ -155,6 +157,13 @@ const ToolsSection = () => (
         <span className="font-mono text-accent text-xs">render_wireframe</span>
         <p className="mt-0.5 text-[11px] text-text-dim">
           Render wire objects as ASCII art inline.
+        </p>
+      </div>
+      <div>
+        <span className="font-mono text-accent text-xs">read_wireframe</span>
+        <p className="mt-0.5 text-[11px] text-text-dim">
+          Read a wireframe back from its link. After you edit one, press Share
+          and give your assistant the new link.
         </p>
       </div>
     </div>
@@ -222,7 +231,7 @@ export const McpDialog = ({ open, onClose }: McpDialogProps) => (
     widthClass="w-[560px]"
   >
     <div className="min-h-0 overflow-y-auto">
-      <InstallSection />
+      <ConnectSection />
       <ToolsSection />
       <ComponentsSection />
     </div>
