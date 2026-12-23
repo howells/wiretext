@@ -21,7 +21,8 @@
     "turbo": "2.10.4"
   },
   "lint-staged": {
-    "*.{js,ts,jsx,tsx,json,jsonc,css}": "howells-fix"
+    "*.{js,ts,jsx,tsx}": "howells-fix",
+    "*.{json,jsonc,css}": "howells-oxfmt --write"
   },
   "engines": {
     "node": ">=24.15.0"
