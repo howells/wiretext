@@ -1,10 +1,12 @@
+import type { DecodedDocument } from "@wiretext/engine";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EditorShell } from "@/components/editor/editor-shell";
-import { redis } from "@/lib/redis";
-import { isValidShortId, parseValidDocument } from "@/lib/share-validation";
+import { isRedisConfigured } from "@/lib/env";
+import { loadDocument, ShareError } from "@/lib/share-store";
+import { isValidShortId } from "@/lib/share-validation";
 
 export const runtime = "edge";
 
@@ -54,7 +56,7 @@ export default async function ShortUrlPage({
   // No hosted store on this deployment — render a friendly state rather than
   // crashing (see lib/redis.ts). Checked before awaiting params since that
   // path needs no id.
-  if (redis === null) {
+  if (!isRedisConfigured) {
     return <SharingUnavailable />;
   }
 
@@ -63,21 +65,15 @@ export default async function ShortUrlPage({
     notFound();
   }
 
-  // Reads try the `doc:` prefixed key first, then fall back to the bare id.
-  // Links minted before the prefix was introduced stored the document under the
-  // bare id, so the fallback keeps those old `/w/:id` links working.
-  let data: string | null;
+  let doc: DecodedDocument | null;
   try {
-    data =
-      (await redis.get<string>(`doc:${id}`)) ?? (await redis.get<string>(id));
-  } catch {
-    return <SharingUnavailable />;
+    doc = await loadDocument(id);
+  } catch (error) {
+    if (error instanceof ShareError) {
+      return <SharingUnavailable />;
+    }
+    throw error;
   }
-  if (data === null || data === "") {
-    notFound();
-  }
-
-  const doc = parseValidDocument(data);
   if (!doc) {
     notFound();
   }
