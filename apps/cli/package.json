@@ -1,6 +1,6 @@
 {
   "name": "wiretext",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Agent-first CLI for generating editable ASCII and Unicode wireframes from structured JSON.",
   "keywords": [
     "ai-agents",
