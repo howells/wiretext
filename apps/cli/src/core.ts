@@ -274,7 +274,7 @@ export const parseArgs = (args: string[]): ParsedArgs => {
     dryRun: booleans.dryRun ?? false,
     filePath: positional[1],
     hashValue,
-    help: booleans.help ?? false,
+    help: booleans.help === true,
     jsonFlag: booleans.jsonFlag ?? false,
     shouldCopy: booleans.shouldCopy ?? false,
     shouldOpen: booleans.shouldOpen ?? false,
