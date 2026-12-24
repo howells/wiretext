@@ -10,11 +10,7 @@ const rect = (
   height: number
 ): BoundingRect => ({ col, height, row, width });
 
-// ─── computeSnap ──────────────────────────────────────
-
 describe("computeSnap", () => {
-  // ─── No snap scenarios ────────────────────────────
-
   it("returns no snap when all objects are far apart (beyond threshold)", () => {
     const dragged = rect(0, 0, 5, 3);
     const others = [rect(100, 100, 5, 3)];
@@ -44,8 +40,6 @@ describe("computeSnap", () => {
     expect(result.guides).toEqual([]);
   });
 
-  // ─── Left-to-left alignment ───────────────────────
-
   it("snaps left edge to left edge", () => {
     // dragged: col=9, width=5 → left=9, right=13, center=11
     // target:  col=10, width=8 → left=10, right=17, center=14
@@ -58,19 +52,7 @@ describe("computeSnap", () => {
     expect(result.guides).toContainEqual({ axis: "col", position: 10 });
   });
 
-  // ─── Right-to-right alignment ─────────────────────
-
   it("snaps right edge to right edge", () => {
-    // dragged: col=10, width=5 → left=10, right=14, center=12
-    // target:  col=20, width=6 → left=20, right=25, center=23
-    // right-to-right: 25-14=11 — too far
-    // Use threshold that isolates right-to-right:
-    // dragged: col=10, width=7 → left=10, right=16, center=13
-    // target:  col=8,  width=10 → left=8, right=17, center=13
-    // right-to-right: 17-16=1 (same, abs=1)
-    // center-to-center: 13-13=0 (center, abs=0) — this beats it
-    //
-    // To isolate right-to-right, use objects where only right edges are close:
     // dragged: col=0, width=10 → left=0, right=9, center=5
     // target:  col=3, width=8  → left=3, right=10, center=7
     // right-to-right: 10-9=1 (same, abs=1)
@@ -85,8 +67,6 @@ describe("computeSnap", () => {
     expect(result.deltaCol).toBe(1);
     expect(result.guides).toContainEqual({ axis: "col", position: 10 });
   });
-
-  // ─── Top-to-top alignment ─────────────────────────
 
   it("snaps top edge to top edge", () => {
     // dragged: row=9, height=7 → top=9, bottom=15, center=12
@@ -105,8 +85,6 @@ describe("computeSnap", () => {
     expect(result.guides).toContainEqual({ axis: "row", position: 10 });
   });
 
-  // ─── Bottom-to-bottom alignment ───────────────────
-
   it("snaps bottom edge to bottom edge", () => {
     // dragged: row=0, height=10 → top=0, bottom=9, center=5
     // target:  row=3, height=8  → top=3, bottom=10, center=7
@@ -122,32 +100,17 @@ describe("computeSnap", () => {
     expect(result.guides).toContainEqual({ axis: "row", position: 10 });
   });
 
-  // ─── Center-to-center horizontal ──────────────────
-
   it("snaps center-to-center horizontally", () => {
-    // dragged: col=0, width=10 → left=0, right=9, center=5
-    // target:  col=50, width=12 → left=50, right=61, center=56
-    // All edges far apart, only use threshold=1 with:
-    // dragged: col=0, width=10 → center=5
-    // target:  col=2, width=8  → center=6
-    // center-to-center: 6-5=1 (center, abs=1)
-    // left-to-left: 2-0=2, right-to-right: 9-9=0 — right-right wins at 0!
-    //
-    // Need centers close, edges far:
     // dragged: col=0, width=11 → left=0, right=10, center=5
     // target:  col=1, width=9  → left=1, right=9,  center=5
-    // center-to-center: 0 — yes, but also right-to-right: 9-10=-1, left-to-left: 1-0=1
-    // center-to-center at 0 wins
+    // center-to-center: 5-5=0 — beats right-to-right (-1) and left-to-left (1)
     const dragged = rect(0, 0, 11, 3);
     const target = rect(1, 20, 9, 3);
     const result = computeSnap(dragged, [target], 1);
 
-    // center-to-center: 5-5=0 (center kind, preferred)
     expect(result.deltaCol).toBe(0);
     expect(result.guides).toContainEqual({ axis: "col", position: 5 });
   });
-
-  // ─── Center-to-center vertical ────────────────────
 
   it("snaps center-to-center vertically", () => {
     // dragged: row=0, height=11 → top=0, bottom=10, center=5
@@ -160,8 +123,6 @@ describe("computeSnap", () => {
     expect(result.deltaRow).toBe(0);
     expect(result.guides).toContainEqual({ axis: "row", position: 5 });
   });
-
-  // ─── Cross-edge snaps ─────────────────────────────
 
   it("snaps dragged left edge to target right edge", () => {
     // dragged: col=8, width=5 → left=8, right=12, center=10
@@ -179,14 +140,6 @@ describe("computeSnap", () => {
   });
 
   it("snaps dragged top edge to target bottom edge", () => {
-    // dragged: row=8, height=3 → top=8, bottom=10, center=9
-    // target:  row=0, height=10 → top=0, bottom=9, center=5
-    // top-to-bottom(cross): 9-8=1 (cross, abs=1)
-    // center-to-center: 5-9=-4 — far
-    // bottom-to-bottom: 9-10=-1 (same, abs=1) — tied but same beats cross
-    // So winner is actually bottom-to-bottom with delta=-1
-    //
-    // To isolate cross-edge, make sure no same-edge is within threshold:
     // dragged: row=8, height=5 → top=8, bottom=12, center=10
     // target:  row=0, height=10 → top=0, bottom=9, center=5
     // top-to-bottom(cross): 9-8=1 (cross, abs=1)
@@ -201,8 +154,6 @@ describe("computeSnap", () => {
     expect(result.deltaRow).toBe(1);
     expect(result.guides).toContainEqual({ axis: "row", position: 9 });
   });
-
-  // ─── Simultaneous snap on both axes ───────────────
 
   it("snaps on both axes simultaneously", () => {
     // dragged: col=9, width=5 → left=9, right=13, center=11
@@ -224,8 +175,6 @@ describe("computeSnap", () => {
     expect(result.guides).toContainEqual({ axis: "row", position: 15 });
   });
 
-  // ─── Multiple guide lines ─────────────────────────
-
   it("returns multiple guides when aligned with multiple objects at same coordinate", () => {
     // dragged: col=19, width=5 → left=19, right=23, center=21
     // target1: col=20, width=30 → left=20, right=49, center=35
@@ -243,8 +192,6 @@ describe("computeSnap", () => {
     expect(colGuides).toContainEqual({ axis: "col", position: 20 });
   });
 
-  // ─── Closest snap wins ────────────────────────────
-
   it("picks the closest snap when multiple candidates exist at different distances", () => {
     // dragged: col=20, width=6 → left=20, right=25, center=23
     // target1: col=22, width=30 → left=22 → left-to-left delta=2 (same)
@@ -259,8 +206,6 @@ describe("computeSnap", () => {
     expect(result.guides).toContainEqual({ axis: "col", position: 21 });
   });
 
-  // ─── Single-cell objects ──────────────────────────
-
   it("handles single-cell objects (1x1 bounds)", () => {
     // 1x1: left=right=center=col, top=bottom=center=row
     // dragged: col=5, row=5, all ref points = 5 on each axis
@@ -274,8 +219,6 @@ describe("computeSnap", () => {
     expect(result.deltaRow).toBe(1);
   });
 
-  // ─── Exact alignment ──────────────────────────────
-
   it("produces guide lines on exact alignment (delta = 0)", () => {
     // dragged left=10, target left=10 → delta=0
     const dragged = rect(10, 10, 5, 3);
@@ -285,8 +228,6 @@ describe("computeSnap", () => {
     expect(result.deltaCol).toBe(0);
     expect(result.guides).toContainEqual({ axis: "col", position: 10 });
   });
-
-  // ─── Tiebreaker: center-to-center preferred ──────
 
   it("prefers center-to-center over same-edge when distance is equal", () => {
     // dragged: col=0, width=10 → left=0, right=9, center=5
@@ -300,8 +241,6 @@ describe("computeSnap", () => {
     expect(result.deltaCol).toBe(0);
     expect(result.guides).toContainEqual({ axis: "col", position: 5 });
   });
-
-  // ─── Does not mutate inputs ───────────────────────
 
   it("does not mutate input bounds", () => {
     const dragged = rect(9, 14, 5, 3);

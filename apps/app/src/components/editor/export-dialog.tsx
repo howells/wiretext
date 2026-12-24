@@ -16,7 +16,8 @@ import {
 import { getShareUrl } from "@/lib/sharing";
 import { useEditorStore } from "@/store";
 
-type ExportFormat = "text" | "markdown" | "html" | "github";
+const EXPORT_FORMATS = ["text", "markdown", "html", "github"] as const;
+type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
   github: "GitHub",
@@ -56,7 +57,7 @@ const buildOutput = (
       );
     }
     default: {
-      return composeToText(exportObjects, exportGridSize, layers);
+      return format satisfies never;
     }
   }
 };
@@ -69,7 +70,7 @@ const FormatTabs = ({
   onSelect: (format: ExportFormat) => void;
 }) => (
   <div className="flex gap-1 border-border border-b px-4 py-2">
-    {(["text", "markdown", "html", "github"] as ExportFormat[]).map((f) => (
+    {EXPORT_FORMATS.map((f) => (
       <button
         className={`rounded px-3 py-1 text-xs transition-colors ${
           format === f ? "bg-accent text-bg" : "text-text-dim hover:text-text"

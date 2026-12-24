@@ -130,19 +130,16 @@ export const stampBorder = (
 ): void => {
   const chars = getBoxChars(borderStyle);
 
-  // Corners
   setChar(grid, col, row, chars.topLeft);
   setChar(grid, col + width - 1, row, chars.topRight);
   setChar(grid, col, row + height - 1, chars.bottomLeft);
   setChar(grid, col + width - 1, row + height - 1, chars.bottomRight);
 
-  // Top and bottom edges
   for (let c = 1; c < width - 1; c += 1) {
     setChar(grid, col + c, row, chars.horizontal);
     setChar(grid, col + c, row + height - 1, chars.horizontal);
   }
 
-  // Left and right edges
   for (let r = 1; r < height - 1; r += 1) {
     setChar(grid, col, row + r, chars.vertical);
     setChar(grid, col + width - 1, row + r, chars.vertical);

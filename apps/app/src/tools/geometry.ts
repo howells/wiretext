@@ -78,7 +78,7 @@ const isPointOnSegment = (
   row: number,
   a: GridPoint,
   b: GridPoint,
-  tolerance = 0
+  tolerance: number
 ): boolean => {
   if (a.row === b.row) {
     return (
@@ -167,7 +167,7 @@ const isPointInObject = (
   col: number,
   row: number,
   obj: WireObject,
-  allObjects?: readonly WireObject[]
+  allObjects: readonly WireObject[]
 ): boolean => {
   switch (obj.type) {
     case "box":
@@ -184,7 +184,7 @@ const isPointInObject = (
       return isPointOnLine(col, row, obj);
     }
     case "connector": {
-      return allObjects ? isPointOnConnector(col, row, obj, allObjects) : false;
+      return isPointOnConnector(col, row, obj, allObjects);
     }
     default: {
       return false;
@@ -205,7 +205,7 @@ export const hitTest = (
 ): WireObject | null => {
   const excluded = getExcludedLayerIds(layers);
   const interactable = objects.filter((obj) => !excluded.has(obj.layerId));
-  const sorted = [...interactable].toSorted((a, b) => b.zIndex - a.zIndex);
+  const sorted = interactable.toSorted((a, b) => b.zIndex - a.zIndex);
   for (const obj of sorted) {
     if (isPointInObject(col, row, obj, objects)) {
       return obj;

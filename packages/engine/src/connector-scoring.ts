@@ -472,18 +472,8 @@ export const resolveConnectorPath = (
   const fromDir = getExitDirection(fromSide);
   const toDir = getExitDirection(toSide);
 
-  const fromRect: RoutingRect = {
-    col: fromObj.position.col,
-    height: fromObj.height,
-    row: fromObj.position.row,
-    width: fromObj.width,
-  };
-  const toRect: RoutingRect = {
-    col: toObj.position.col,
-    height: toObj.height,
-    row: toObj.position.row,
-    width: toObj.width,
-  };
+  const fromRect = getRect(fromObj);
+  const toRect = getRect(toObj);
 
   return computeConnectorPath(
     fromPoint,

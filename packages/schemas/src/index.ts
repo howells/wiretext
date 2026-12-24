@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const MAX_RATING_VALUE = 200;
 
-export const gridPointSchema = z.object({
+const gridPointSchema = z.object({
   col: z
     .number()
     .int()
@@ -18,11 +18,11 @@ export const gridPointSchema = z.object({
     .describe("Row position (0-based, integer)"),
 });
 
-export const borderStyleSchema = z
+const borderStyleSchema = z
   .enum(["single", "double", "rounded", "heavy"])
   .optional();
 
-export const fillStyleSchema = z.enum(["solid", "transparent"]).optional();
+const fillStyleSchema = z.enum(["solid", "transparent"]).optional();
 
 export const layerSchema = z.object({
   id: z
@@ -78,7 +78,7 @@ const baseFields = {
     ),
 };
 
-export const boxSchema = z.object({
+const boxSchema = z.object({
   ...baseFields,
   borderStyle: borderStyleSchema,
   fill: fillStyleSchema.describe(
@@ -111,7 +111,7 @@ export const boxSchema = z.object({
     ),
 });
 
-export const textSchema = z.object({
+const textSchema = z.object({
   ...baseFields,
   content: z
     .string()
@@ -121,7 +121,7 @@ export const textSchema = z.object({
   type: z.literal("text"),
 });
 
-export const lineSchema = z.object({
+const lineSchema = z.object({
   ...baseFields,
   endPosition: gridPointSchema.describe(
     "End point. Supports horizontal, vertical, and diagonal lines."
@@ -129,7 +129,7 @@ export const lineSchema = z.object({
   type: z.literal("line"),
 });
 
-export const arrowSchema = z.object({
+const arrowSchema = z.object({
   ...baseFields,
   endHead: z
     .boolean()
@@ -171,10 +171,10 @@ export const componentTypeSchema = z.enum([
   "skeleton",
 ]);
 
-export const alertTypeSchema = z.enum(["info", "warning", "error", "success"]);
-export const listStyleSchema = z.enum(["bullet", "number", "dash"]);
+const alertTypeSchema = z.enum(["info", "warning", "error", "success"]);
+const listStyleSchema = z.enum(["bullet", "number", "dash"]);
 
-export const componentSchema = z.object({
+const componentSchema = z.object({
   ...baseFields,
   activeStep: z
     .number()
@@ -316,9 +316,9 @@ export const componentSchema = z.object({
     ),
 });
 
-export const connectorSideSchema = z.enum(["top", "bottom", "left", "right"]);
+const connectorSideSchema = z.enum(["top", "bottom", "left", "right"]);
 
-export const connectorSchema = z.object({
+const connectorSchema = z.object({
   ...baseFields,
   endHead: z
     .boolean()
@@ -375,11 +375,7 @@ export const wireObjectSchema = z.discriminatedUnion("type", [
 export const validatedObjectsSchema = z
   .array(wireObjectSchema)
   .superRefine((arr, ctx) => {
-    for (let i = 0; i < arr.length; i += 1) {
-      const item = arr[i];
-      if (!item) {
-        continue;
-      }
+    for (const [i, item] of arr.entries()) {
       for (const err of validateContentWidth(item)) {
         ctx.addIssue({
           code: "custom",
@@ -390,14 +386,12 @@ export const validatedObjectsSchema = z
     }
   });
 
-const STORED_COORD_LIMIT = MAX_GRID_DIMENSION;
-const STORED_DIM_LIMIT = MAX_GRID_DIMENSION;
 const MAX_STORED_OBJECTS = 500;
 const MAX_STORED_LAYERS = 50;
 
 const storedPointSchema = z.object({
-  col: z.number().int().min(-STORED_COORD_LIMIT).max(STORED_COORD_LIMIT),
-  row: z.number().int().min(-STORED_COORD_LIMIT).max(STORED_COORD_LIMIT),
+  col: z.number().int().min(-MAX_GRID_DIMENSION).max(MAX_GRID_DIMENSION),
+  row: z.number().int().min(-MAX_GRID_DIMENSION).max(MAX_GRID_DIMENSION),
 });
 
 const storedBaseFields = {
@@ -410,7 +404,7 @@ const storedBaseFields = {
   zIndex: z.number().int().optional(),
 };
 
-const storedDimSchema = z.number().int().min(1).max(STORED_DIM_LIMIT);
+const storedDimSchema = z.number().int().min(1).max(MAX_GRID_DIMENSION);
 
 const storedWireObjectSchema = z.discriminatedUnion("type", [
   z.object({
@@ -468,7 +462,7 @@ const storedWireObjectSchema = z.discriminatedUnion("type", [
     items: z.array(z.string()).optional(),
     label: z.string().optional(),
     listStyle: listStyleSchema.optional(),
-    maxValue: z.number().int().min(1).max(200).optional(),
+    maxValue: z.number().int().min(1).max(MAX_RATING_VALUE).optional(),
     navItems: z.array(z.string()).optional(),
     progress: z.number().min(0).max(100).optional(),
     rows: z.array(z.array(z.string())).optional(),

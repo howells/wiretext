@@ -3,10 +3,6 @@ import { describe, expect, it } from "vitest";
 import { BORDERLESS_COMPONENTS, getComponentMinWidth } from "./min-width";
 import type { ComponentType } from "./types";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const minWidth = (
   componentType: ComponentType,
   overrides: Partial<{
@@ -21,10 +17,6 @@ const minWidth = (
     maxValue: number;
   }> = {}
 ): number => getComponentMinWidth({ componentType, ...overrides });
-
-// ---------------------------------------------------------------------------
-// BORDERLESS_COMPONENTS membership
-// ---------------------------------------------------------------------------
 
 describe("BORDERLESS_COMPONENTS", () => {
   const expected: ComponentType[] = [
@@ -68,10 +60,6 @@ describe("BORDERLESS_COMPONENTS", () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// Label-based components
-// ---------------------------------------------------------------------------
 
 describe("getComponentMinWidth — label-based components", () => {
   describe("button", () => {
@@ -290,10 +278,6 @@ describe("getComponentMinWidth — label-based components", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Items-based components
-// ---------------------------------------------------------------------------
-
 describe("getComponentMinWidth — items-based components", () => {
   describe("navbar", () => {
     it("should return 3 when navItems is absent", () => {
@@ -488,10 +472,6 @@ describe("getComponentMinWidth — items-based components", () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Fallback behaviour for unhandled types
-// ---------------------------------------------------------------------------
 
 describe("getComponentMinWidth — fallback for components without label or items rules", () => {
   it("should return 1 for icon (borderless, no label rule)", () => {

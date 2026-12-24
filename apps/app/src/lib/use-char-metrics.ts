@@ -41,25 +41,21 @@ export const useCharMetrics = (): CharMetrics | null => {
     });
     observer.observe(document.documentElement);
 
-    const fontSet = document.fonts as FontFaceSet | undefined;
+    const { fonts } = document;
     const handleFontsLoaded = () => {
       measure();
     };
-    if (fontSet) {
-      fontSet.addEventListener("loadingdone", handleFontsLoaded);
-      const waitForFonts = async () => {
-        await fontSet.ready;
-        measure();
-      };
-      void waitForFonts();
-    }
+    fonts.addEventListener("loadingdone", handleFontsLoaded);
+    const waitForFonts = async () => {
+      await fonts.ready;
+      measure();
+    };
+    void waitForFonts();
 
     return () => {
       active = false;
       observer.disconnect();
-      if (fontSet) {
-        fontSet.removeEventListener("loadingdone", handleFontsLoaded);
-      }
+      fonts.removeEventListener("loadingdone", handleFontsLoaded);
       if (probeRef.current) {
         probeRef.current.remove();
         probeRef.current = null;

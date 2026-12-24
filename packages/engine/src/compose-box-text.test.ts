@@ -230,8 +230,6 @@ describe("compose", () => {
     const grid = compose([arrow], { cols: 5, rows: 5 });
     expect(must(grid[0])[0]).toBe("↖");
   });
-
-  // ─── Double-width Unicode character support ──────────────────────────
   // Only CJK / fullwidth / emoji chars are genuinely 2x wide.
   // All icon chars (⍥ ★ ◉ etc.) are 1x in Geist Mono.
   describe("wide character support", () => {
@@ -382,8 +380,6 @@ describe("compose", () => {
       expect(result).toContain("┘");
     });
   });
-
-  // ─── Multiline box labels ──────────────────────────────────────────
   describe("multiline box labels", () => {
     it("single-line label renders at same row as before (regression)", () => {
       const box: BoxObject = {

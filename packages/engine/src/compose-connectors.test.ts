@@ -18,7 +18,6 @@ const makeConnector = (
 });
 
 describe("compose", () => {
-  // ─── Connectors ──────────────────────────────────────────────────────
   describe("connectors", () => {
     const boxA: BoxObject = {
       borderStyle: "single",

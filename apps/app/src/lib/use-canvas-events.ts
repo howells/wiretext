@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { useEditorStore } from "@/store";
 import { boxTool } from "@/tools/box";
 import { connectorTool } from "@/tools/connector";
+import { getResizeCursor } from "@/tools/geometry";
 import { arrowTool, lineTool } from "@/tools/line";
-import { getHoveredHandle, getResizeCursor, selectTool } from "@/tools/select";
+import { getHoveredHandle, selectTool } from "@/tools/select";
 import { textTool } from "@/tools/text";
 import type { ToolHandler, ToolPointer } from "@/tools/types";
 
@@ -112,7 +113,6 @@ export const useCanvasEvents = () => {
   );
 
   const onMouseMove = (col: number, row: number, e: ToolPointer) => {
-    // Detect resize/endpoint handle hover for cursor
     const handle = getHoveredHandle(col, row);
     if (handle === "endpoint") {
       setHoverCursor("crosshair");

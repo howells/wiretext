@@ -75,9 +75,6 @@ const applySnapshot = (
 export const createHistoryActions = (set: EditorSet): HistoryActions => ({
   redo: () => {
     set((state) => {
-      if (state.future.length === 0) {
-        return state;
-      }
       const [next] = state.future;
       if (!next) {
         return state;
@@ -95,9 +92,6 @@ export const createHistoryActions = (set: EditorSet): HistoryActions => ({
 
   undo: () => {
     set((state) => {
-      if (state.past.length === 0) {
-        return state;
-      }
       const previous = state.past.at(-1);
       if (!previous) {
         return state;
@@ -163,12 +157,10 @@ export const createUiActions = (set: EditorSet): UiActions => ({
 
       const next = new Set(toggle ? state.selection : []);
       if (toggle && next.has(id)) {
-        // Deselect entire group
         for (const memberId of groupMembers) {
           next.delete(memberId);
         }
       } else {
-        // Select entire group
         for (const memberId of groupMembers) {
           next.add(memberId);
         }

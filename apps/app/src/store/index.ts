@@ -9,14 +9,6 @@ import type { EditorState, EditorStore } from "./types";
 import { createHistoryActions, createUiActions } from "./ui-actions";
 import { createZOrderActions } from "./z-order-actions";
 
-export type {
-  ContextMenu,
-  EditorActions,
-  EditorState,
-  EditorStore,
-  HistorySnapshot,
-} from "./types";
-
 const DEFAULT_LAYER_ID = nanoid();
 
 const initialState: EditorState = {

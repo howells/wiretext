@@ -44,9 +44,8 @@ const ConnectorLabelEditor = ({
   const startCol = mid.col - Math.floor(editorWidth / 2);
   const pos = gridToScreen(startCol, mid.row, viewport, metrics);
   const inputWidth = editorWidth * metrics.charWidth * viewport.zoom;
-  const lineCount = Math.max(1, (obj.label ?? "").split("\n").length);
-  const inputHeight =
-    Math.max(1, lineCount) * metrics.lineHeight * viewport.zoom;
+  const lineCount = (obj.label ?? "").split("\n").length;
+  const inputHeight = lineCount * metrics.lineHeight * viewport.zoom;
 
   const handleBlur = () => {
     setEditingLabelId(null);

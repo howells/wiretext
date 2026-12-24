@@ -10,7 +10,6 @@ interface WireIcon {
  * Grouped by category for the icon picker UI.
  */
 export const WIRE_ICONS: WireIcon[] = [
-  // ── Navigation ──────────────────────────────────────────
   { category: "Navigation", char: "←", label: "Left" },
   { category: "Navigation", char: "→", label: "Right" },
   { category: "Navigation", char: "↑", label: "Up" },
@@ -23,7 +22,6 @@ export const WIRE_ICONS: WireIcon[] = [
   { category: "Navigation", char: "≡", label: "Menu" },
   { category: "Navigation", char: "⇅", label: "Sort" },
 
-  // ── Actions ─────────────────────────────────────────────
   { category: "Actions", char: "⊕", label: "Add" },
   { category: "Actions", char: "⊖", label: "Remove" },
   { category: "Actions", char: "✓", label: "Check" },
@@ -36,7 +34,6 @@ export const WIRE_ICONS: WireIcon[] = [
   { category: "Actions", char: "⏎", label: "Enter" },
   { category: "Actions", char: "⌫", label: "Delete" },
 
-  // ── Status ──────────────────────────────────────────────
   { category: "Status", char: "●", label: "Active" },
   { category: "Status", char: "○", label: "Inactive" },
   { category: "Status", char: "△", label: "Warning" },
@@ -44,14 +41,12 @@ export const WIRE_ICONS: WireIcon[] = [
   { category: "Status", char: "ℹ", label: "Info" },
   { category: "Status", char: "✦", label: "New" },
 
-  // ── Communication ───────────────────────────────────────
   { category: "Communication", char: "✉", label: "Mail" },
   { category: "Communication", char: "☎", label: "Phone" },
   { category: "Communication", char: "♯", label: "Hash" },
   { category: "Communication", char: "¶", label: "Comment" },
   { category: "Communication", char: "§", label: "Section" },
 
-  // ── Content ─────────────────────────────────────────────
   { category: "Content", char: "★", label: "Star" },
   { category: "Content", char: "♡", label: "Heart" },
   { category: "Content", char: "♩", label: "Music" },
@@ -62,13 +57,11 @@ export const WIRE_ICONS: WireIcon[] = [
   { category: "Content", char: "☁", label: "Cloud" },
   { category: "Content", char: "⌘", label: "Command" },
 
-  // ── Media ───────────────────────────────────────────────
   { category: "Media", char: "▶", label: "Play" },
   { category: "Media", char: "■", label: "Stop" },
   { category: "Media", char: "◀", label: "Rewind" },
   { category: "Media", char: "⏏", label: "Eject" },
 
-  // ── Shapes ──────────────────────────────────────────────
   { category: "Shapes", char: "▲", label: "Triangle Up" },
   { category: "Shapes", char: "▼", label: "Triangle Down" },
   { category: "Shapes", char: "◆", label: "Diamond" },
@@ -79,14 +72,12 @@ export const WIRE_ICONS: WireIcon[] = [
   { category: "Shapes", char: "◁", label: "Caret Left" },
   { category: "Shapes", char: "▷", label: "Caret Right" },
 
-  // ── Commerce ────────────────────────────────────────────
   { category: "Commerce", char: "$", label: "Dollar" },
   { category: "Commerce", char: "€", label: "Euro" },
   { category: "Commerce", char: "£", label: "Pound" },
   { category: "Commerce", char: "¥", label: "Yen" },
   { category: "Commerce", char: "¢", label: "Cent" },
 
-  // ── Math & Logic ────────────────────────────────────────
   { category: "Math", char: "×", label: "Multiply" },
   { category: "Math", char: "÷", label: "Divide" },
   { category: "Math", char: "±", label: "Plus-Minus" },
@@ -99,7 +90,6 @@ export const WIRE_ICONS: WireIcon[] = [
   { category: "Math", char: "π", label: "Pi" },
   { category: "Math", char: "%", label: "Percent" },
 
-  // ── Punctuation & Misc ──────────────────────────────────
   { category: "Misc", char: "©", label: "Copyright" },
   { category: "Misc", char: "®", label: "Registered" },
   { category: "Misc", char: "°", label: "Degree" },

@@ -28,7 +28,6 @@ export const composeSelectionToText = (
     return "";
   }
 
-  // Find the min col/row across all selected objects (including endPosition for lines/arrows)
   let minCol = Number.POSITIVE_INFINITY;
   let minRow = Number.POSITIVE_INFINITY;
 
@@ -38,7 +37,6 @@ export const composeSelectionToText = (
     minRow = Math.min(minRow, bounds.row);
   }
 
-  // Shift all selected objects so the selection starts at (0,0)
   const shifted = selected.map((obj): WireObject => {
     const position = {
       col: obj.position.col - minCol,

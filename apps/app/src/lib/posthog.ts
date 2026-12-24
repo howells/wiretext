@@ -17,7 +17,7 @@ export const isPostHogEnabled = (): boolean => initialized;
  * ad blockers, and session recording is disabled by default.
  */
 export const initPostHog = (key: string | undefined) => {
-  if (typeof window === "undefined" || key === undefined || key === "") {
+  if (key === undefined || key === "") {
     return;
   }
 

@@ -115,17 +115,7 @@ export const translateObject = (
     col: obj.position.col + deltaCol,
     row: obj.position.row + deltaRow,
   };
-  if (obj.type === "line") {
-    return {
-      ...obj,
-      endPosition: {
-        col: obj.endPosition.col + deltaCol,
-        row: obj.endPosition.row + deltaRow,
-      },
-      position,
-    };
-  }
-  if (obj.type === "arrow") {
+  if (obj.type === "line" || obj.type === "arrow") {
     return {
       ...obj,
       endPosition: {
@@ -150,19 +140,7 @@ export const cloneWithOffset = (
     col: obj.position.col + offsetCol,
     row: obj.position.row + offsetRow,
   };
-  if (obj.type === "line") {
-    return {
-      ...obj,
-      endPosition: {
-        col: obj.endPosition.col + offsetCol,
-        row: obj.endPosition.row + offsetRow,
-      },
-      id,
-      layerId,
-      position,
-    };
-  }
-  if (obj.type === "arrow") {
+  if (obj.type === "line" || obj.type === "arrow") {
     return {
       ...obj,
       endPosition: {

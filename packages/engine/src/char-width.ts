@@ -196,5 +196,4 @@ export const displayWidth = (text: string): number => {
   return width;
 };
 
-/** Convenience check: is this character double-width? */
 export const isWide = (ch: string): boolean => charWidth(ch) === 2;

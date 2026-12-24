@@ -306,7 +306,6 @@ const stampComponentIcon: ComponentStamper = (grid, obj, col, row) => {
 };
 
 const stampComponentImage: ComponentStamper = (grid, obj, col, row) => {
-  // Fill interior with ░
   for (let r = 1; r < obj.height - 1; r += 1) {
     for (let c = 1; c < obj.width - 1; c += 1) {
       forceSetChar(grid, col + c, row + r, "░");

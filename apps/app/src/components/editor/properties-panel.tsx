@@ -22,7 +22,6 @@ export const PropertiesPanel = () => {
   }
 
   if (selectedObjects.length > 1) {
-    // Check if selection forms a single group
     const groupIds = new Set(
       selectedObjects.flatMap((o) =>
         o.groupId !== undefined && o.groupId !== "" ? [o.groupId] : []

@@ -253,8 +253,6 @@ describe("compose", () => {
     expect(lines[1]).toContain("User Profile");
     expect(result).not.toContain("×");
   });
-
-  // ─── Card/modal body text ──────────────────────────────────────────
   describe("card body text", () => {
     it("renders body text left-aligned below separator at row+4", () => {
       const card: ComponentObject = {

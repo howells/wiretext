@@ -16,8 +16,6 @@ const OBJECT_ICONS: Record<WireObject["type"], string> = {
   text: "T",
 };
 
-const getObjectIcon = (obj: WireObject): string => OBJECT_ICONS[obj.type];
-
 const getDefaultLabel = (obj: WireObject): string => {
   switch (obj.type) {
     case "box": {
@@ -182,7 +180,7 @@ export const SortableObjectRow = ({
       {editing ? (
         <>
           <span className="shrink-0 font-mono text-text-dim">
-            {getObjectIcon(obj)}
+            {OBJECT_ICONS[obj.type]}
           </span>
           <InlineRenameInput
             ariaLabel="Rename object"
@@ -206,7 +204,7 @@ export const SortableObjectRow = ({
           type="button"
         >
           <span className="shrink-0 font-mono text-text-dim">
-            {getObjectIcon(obj)}
+            {OBJECT_ICONS[obj.type]}
           </span>
           <span
             className={`min-w-0 flex-1 truncate ${obj.name !== undefined && obj.name !== "" ? "text-text" : ""}`}

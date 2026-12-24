@@ -62,11 +62,9 @@ const handleCopy = (e: KeyboardEvent, key: string): boolean => {
     const state = useEditorStore.getState();
     let text: string;
     if (state.selection.size > 0) {
-      // Copy selected objects to internal clipboard + system clipboard (selection only)
       state.copySelection();
       text = composeSelectionToText(state.objects, state.selection);
     } else {
-      // No selection: copy full canvas to system clipboard
       const effectiveGridSize = getEffectiveGridSize(
         state.objects,
         state.gridSize
@@ -157,7 +155,6 @@ const handleEscape = (e: KeyboardEvent, key: string): boolean => {
   }
   e.preventDefault();
   const state = useEditorStore.getState();
-  // Close context menu first
   if (state.contextMenu) {
     state.setContextMenu(null);
     return true;

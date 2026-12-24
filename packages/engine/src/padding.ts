@@ -41,10 +41,6 @@ export const addPadding = (
   objects: readonly WireObject[],
   padding = 1
 ): WireObject[] => {
-  if (objects.length === 0) {
-    return [];
-  }
-
   const bounds = getContentBounds(objects);
   if (!bounds) {
     return [];
@@ -52,10 +48,6 @@ export const addPadding = (
 
   const deltaCol = bounds.minCol < padding ? padding - bounds.minCol : 0;
   const deltaRow = bounds.minRow < padding ? padding - bounds.minRow : 0;
-
-  if (deltaCol === 0 && deltaRow === 0) {
-    return objects.map((o) => ({ ...o }));
-  }
 
   return shiftObjects(objects, deltaCol, deltaRow);
 };
@@ -68,10 +60,6 @@ export const prepareForExport = (
   objects: readonly WireObject[],
   padding = 1
 ): { objects: WireObject[]; gridSize: GridSize } => {
-  if (objects.length === 0) {
-    return { gridSize: { cols: 1, rows: 1 }, objects: [] };
-  }
-
   const bounds = getContentBounds(objects);
   if (!bounds) {
     return { gridSize: { cols: 1, rows: 1 }, objects: [] };

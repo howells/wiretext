@@ -173,7 +173,3 @@ export interface CharMetrics {
   charWidth: number;
   lineHeight: number;
 }
-
-export interface Selection {
-  objectIds: Set<ObjectId>;
-}

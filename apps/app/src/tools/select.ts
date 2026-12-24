@@ -24,9 +24,6 @@ import {
 import type { ResizeHandle } from "./geometry";
 import type { GridReach, ToolHandler, ToolPointer } from "./types";
 
-export { getResizeCursor, hitTest } from "./geometry";
-export type { ResizeHandle } from "./geometry";
-
 type EditorState = ReturnType<typeof useEditorStore.getState>;
 
 type DragMode =
@@ -106,8 +103,6 @@ export const canDragSelection = (
   return hit !== null && selection.has(hit.id);
 };
 
-// --- onMouseDown helpers ---
-
 /** Try to initiate a resize or endpoint drag on a selected object */
 const tryHandleDrag = (
   col: number,
@@ -184,8 +179,6 @@ const startMarquee = (
   drag = { kind: "marquee", shift: e.shiftKey, start: { col, row } };
   state.setMarquee({ endCol: col, endRow: row, startCol: col, startRow: row });
 };
-
-// --- onMouseMove helpers ---
 
 const handleResizeMove = (
   mode: Extract<DragMode, { kind: "resize" }>,
@@ -313,8 +306,6 @@ const applyDragSnap = (
   };
 };
 
-// --- onMouseUp helpers ---
-
 /** Expand a set of hit object IDs to include all members of their groups */
 const expandHitsToGroups = (
   hits: WireObject[],
@@ -411,11 +402,8 @@ const resetDragState = () => {
   useEditorStore.getState().setSnapGuides({ cols: [], rows: [] });
 };
 
-// --- Tool handler ---
-
 export const selectTool: ToolHandler = {
   cursor: "default",
-  name: "select",
   onCancel() {
     if (drag.kind === "idle") {
       return;

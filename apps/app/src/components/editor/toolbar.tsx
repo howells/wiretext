@@ -140,7 +140,6 @@ const CollapsedToolbar = ({
   onSelectTool: (type: ToolType) => void;
 }) => (
   <div className="flex w-10 flex-col items-center gap-1 border-border border-r bg-surface py-2 compact:hidden">
-    {/* Expand */}
     <button
       aria-label="Expand sidebar (P)"
       className="flex h-8 w-8 items-center justify-center rounded text-text-dim text-xs hover:bg-surface-hover hover:text-text"
@@ -255,7 +254,6 @@ export const Toolbar = ({
           title={compactPanel === "layers" ? "Layers" : "Components"}
         />
 
-        {/* Logo header */}
         <div className="flex items-center justify-between border-border border-b px-3 py-2 compact:hidden">
           <button
             aria-label="About Wiretext"
@@ -275,7 +273,6 @@ export const Toolbar = ({
           </button>
         </div>
 
-        {/* Layers section (collapsible) */}
         <LayersSection
           inCompactPanel={compactPanel === "layers"}
           onToggle={() => {
@@ -284,13 +281,11 @@ export const Toolbar = ({
           open={layersOpen}
         />
 
-        {/* Tools section */}
         <div
           className={`flex-1 overflow-y-auto ${
             compactPanel === "components" ? "" : "compact:hidden"
           }`}
         >
-          {/* Select tool — standalone */}
           <div className="p-2 compact:hidden">
             <button
               className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
@@ -309,7 +304,6 @@ export const Toolbar = ({
 
           <div className="mx-2 h-px bg-border compact:hidden" />
 
-          {/* Drawing tools */}
           <div className="p-2 compact:hidden">
             <CollapsibleDrawTools
               activeTool={activeTool}
@@ -319,7 +313,6 @@ export const Toolbar = ({
 
           <div className="mx-2 h-px bg-border compact:hidden" />
 
-          {/* Component categories */}
           <div className="p-2">
             {COMPONENT_CATEGORIES.map((cat, i) => (
               <div key={cat}>

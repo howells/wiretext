@@ -105,7 +105,6 @@ const ComponentListFields = ({ obj }: { obj: ComponentObj }) => {
   const updateObject = useEditorStore((s) => s.updateObject);
   return (
     <>
-      {/* Breadcrumb: item management */}
       {obj.componentType === "breadcrumb" && (
         <EditableItemList
           items={obj.items ?? []}
@@ -117,10 +116,8 @@ const ComponentListFields = ({ obj }: { obj: ComponentObj }) => {
         />
       )}
 
-      {/* List: style selector */}
       {obj.componentType === "list" && <ListStyleSelector obj={obj} />}
 
-      {/* List: item management */}
       {obj.componentType === "list" && (
         <EditableItemList
           items={obj.items ?? []}
@@ -135,7 +132,6 @@ const ComponentListFields = ({ obj }: { obj: ComponentObj }) => {
         />
       )}
 
-      {/* Table: column management */}
       {obj.componentType === "table" && (
         <EditableItemList
           items={obj.columns ?? []}
@@ -147,7 +143,6 @@ const ComponentListFields = ({ obj }: { obj: ComponentObj }) => {
         />
       )}
 
-      {/* Navbar: nav item management */}
       {obj.componentType === "navbar" && (
         <EditableItemList
           items={obj.navItems ?? []}
@@ -159,7 +154,6 @@ const ComponentListFields = ({ obj }: { obj: ComponentObj }) => {
         />
       )}
 
-      {/* Tabs: tab management */}
       {obj.componentType === "tabs" && (
         <EditableItemList
           items={obj.tabs ?? []}
@@ -193,17 +187,14 @@ export const ComponentProperties = ({ obj }: { obj: ComponentObj }) => {
         </span>
       </div>
 
-      {/* Border and Fill only for bordered components */}
       {!BORDERLESS_COMPONENTS.has(obj.componentType) && (
         <BorderFillFields obj={obj} />
       )}
 
-      {/* Icon picker for input, icon, and image components */}
       {ICON_PICKER_TYPES.has(obj.componentType) && (
         <IconPicker obj={obj} showNone={obj.componentType !== "icon"} />
       )}
 
-      {/* Checked state toggle for checkbox/radio/toggle */}
       {checkedLabel !== undefined && (
         <CheckedToggle
           checked={obj.checked !== false}
@@ -214,16 +205,12 @@ export const ComponentProperties = ({ obj }: { obj: ComponentObj }) => {
         />
       )}
 
-      {/* Alert: type selector */}
       {obj.componentType === "alert" && <AlertTypeSelector obj={obj} />}
 
-      {/* Progress: percentage slider */}
       {obj.componentType === "progress" && <ProgressSlider obj={obj} />}
 
-      {/* Rating: value slider */}
       {obj.componentType === "rating" && <RatingSlider obj={obj} />}
 
-      {/* Stepper: step management + active step */}
       {obj.componentType === "stepper" && <StepperEditor obj={obj} />}
 
       <ComponentListFields obj={obj} />

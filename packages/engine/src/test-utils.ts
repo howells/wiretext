@@ -6,7 +6,6 @@ import type {
   ArrowObject,
   BoxObject,
   ComponentObject,
-  ConnectorObject,
   LineObject,
   TextObject,
   WireObject,
@@ -22,7 +21,6 @@ export const must = <T>(value: T | null | undefined, label = "value"): T => {
   return value;
 };
 
-/** Narrow a wire object to a box, failing the test on mismatch. */
 export const mustBeBox = (obj: WireObject | null | undefined): BoxObject => {
   const present = must(obj, WIRE_OBJECT_LABEL);
   if (present.type !== "box") {
@@ -31,7 +29,6 @@ export const mustBeBox = (obj: WireObject | null | undefined): BoxObject => {
   return present;
 };
 
-/** Narrow a wire object to a text object, failing the test on mismatch. */
 export const mustBeText = (obj: WireObject | null | undefined): TextObject => {
   const present = must(obj, WIRE_OBJECT_LABEL);
   if (present.type !== "text") {
@@ -40,7 +37,6 @@ export const mustBeText = (obj: WireObject | null | undefined): TextObject => {
   return present;
 };
 
-/** Narrow a wire object to a line, failing the test on mismatch. */
 export const mustBeLine = (obj: WireObject | null | undefined): LineObject => {
   const present = must(obj, WIRE_OBJECT_LABEL);
   if (present.type !== "line") {
@@ -49,7 +45,6 @@ export const mustBeLine = (obj: WireObject | null | undefined): LineObject => {
   return present;
 };
 
-/** Narrow a wire object to an arrow, failing the test on mismatch. */
 export const mustBeArrow = (
   obj: WireObject | null | undefined
 ): ArrowObject => {
@@ -60,24 +55,12 @@ export const mustBeArrow = (
   return present;
 };
 
-/** Narrow a wire object to a component, failing the test on mismatch. */
 export const mustBeComponent = (
   obj: WireObject | null | undefined
 ): ComponentObject => {
   const present = must(obj, WIRE_OBJECT_LABEL);
   if (present.type !== "component") {
     throw new Error(`Expected a component object, got ${present.type}`);
-  }
-  return present;
-};
-
-/** Narrow a wire object to a connector, failing the test on mismatch. */
-export const mustBeConnector = (
-  obj: WireObject | null | undefined
-): ConnectorObject => {
-  const present = must(obj, WIRE_OBJECT_LABEL);
-  if (present.type !== "connector") {
-    throw new Error(`Expected a connector object, got ${present.type}`);
   }
   return present;
 };

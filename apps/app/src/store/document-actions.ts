@@ -20,9 +20,7 @@ type ObjectActions = Pick<
   | "updateObject"
   | "deleteObject"
   | "deleteSelection"
-  | "moveObject"
   | "moveSelection"
-  | "resizeObject"
   | "setRectBounds"
   | "snapshotHistory"
 >;
@@ -81,18 +79,6 @@ export const createObjectActions = (
     });
   },
 
-  moveObject: (id, deltaCol, deltaRow) => {
-    if (deltaCol === 0 && deltaRow === 0) {
-      return;
-    }
-    set((state) => ({
-      ...pushHistory(state),
-      objects: state.objects.map((obj) =>
-        obj.id === id ? translateObject(obj, deltaCol, deltaRow) : obj
-      ),
-    }));
-  },
-
   moveSelection: (deltaCol, deltaRow, recordHistory = true) => {
     const { selection } = get();
     if (selection.size === 0 || (deltaCol === 0 && deltaRow === 0)) {
@@ -105,25 +91,6 @@ export const createObjectActions = (
           ? translateObject(obj, deltaCol, deltaRow)
           : obj
       ),
-    }));
-  },
-
-  resizeObject: (id, newWidth, newHeight) => {
-    set((state) => ({
-      ...pushHistory(state),
-      objects: state.objects.map((obj) => {
-        if (obj.id !== id || !hasRectBounds(obj)) {
-          return obj;
-        }
-        const isBorderless =
-          obj.type === "component" &&
-          BORDERLESS_COMPONENTS.has(obj.componentType);
-        return {
-          ...obj,
-          height: Math.max(isBorderless ? 1 : 3, newHeight),
-          width: Math.max(isBorderless ? 1 : 3, newWidth),
-        };
-      }),
     }));
   },
 
@@ -215,7 +182,6 @@ export const createDocumentActions = (
     if (selection.size === 0) {
       return;
     }
-    // Find all groupIds that intersect with the selection
     const groupIds = new Set<string>();
     for (const obj of objects) {
       if (

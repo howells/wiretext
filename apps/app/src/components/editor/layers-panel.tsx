@@ -40,7 +40,6 @@ const getReducedMotion = () => window.matchMedia(REDUCED_MOTION_QUERY).matches;
 // Layers and objects share one dnd-kit context, so every draggable id is
 // prefixed to disambiguate the two and carry the underlying id. parseId reverses
 // this at drop time to route the drag to the right reorder handler.
-// ── Drag ID prefixes ────────────────────────────────────────────────
 const LAYER_PREFIX = "layer:";
 const OBJ_PREFIX = "obj:";
 
@@ -58,7 +57,6 @@ const parseId = (
   return null;
 };
 
-// ── Object list for a layer ─────────────────────────────────────────
 const ObjectList = ({
   disableSortTransition,
   layerId,
@@ -106,7 +104,6 @@ const ObjectList = ({
   );
 };
 
-// ── Layer row toggle buttons (expand / visibility / lock) ──────────
 const LayerRowToggles = ({
   isExpanded,
   layer,
@@ -121,7 +118,6 @@ const LayerRowToggles = ({
 
   return (
     <>
-      {/* Expand/collapse toggle */}
       <button
         aria-label={isExpanded ? "Collapse layer" : "Expand layer"}
         className="shrink-0 text-[10px] text-text-dim"
@@ -134,7 +130,6 @@ const LayerRowToggles = ({
         {isExpanded ? "▾" : "▸"}
       </button>
 
-      {/* Visibility toggle */}
       <button
         aria-label={layer.visible ? "Hide layer" : "Show layer"}
         className={`shrink-0 text-xs transition-opacity ${
@@ -149,7 +144,6 @@ const LayerRowToggles = ({
         {layer.visible ? "◉" : "○"}
       </button>
 
-      {/* Lock toggle */}
       <button
         aria-label={layer.locked ? "Unlock layer" : "Lock layer"}
         className={`shrink-0 text-xs transition-opacity ${
@@ -167,7 +161,6 @@ const LayerRowToggles = ({
   );
 };
 
-// ── Layer name (inline-editable) ────────────────────────────────────
 const LayerNameField = ({
   editing,
   name,
@@ -208,7 +201,6 @@ const LayerNameField = ({
   );
 };
 
-// ── Delete layer button ─────────────────────────────────────────────
 const DeleteLayerButton = ({ layerId }: { layerId: string }) => {
   const deleteLayer = useEditorStore((s) => s.deleteLayer);
 
@@ -227,7 +219,6 @@ const DeleteLayerButton = ({ layerId }: { layerId: string }) => {
   );
 };
 
-// ── Sortable layer row ──────────────────────────────────────────────
 const SortableLayerRow = ({
   disableSortTransition,
   layer,
@@ -305,7 +296,6 @@ const SortableLayerRow = ({
         }}
         role="none"
       >
-        {/* Drag handle */}
         <span
           className="shrink-0 cursor-grab text-text-dim/50 hover:text-text-dim compact:flex compact:size-11 compact:touch-none compact:items-center compact:justify-center"
           suppressHydrationWarning
@@ -321,7 +311,6 @@ const SortableLayerRow = ({
           onToggleExpand={onToggleExpand}
         />
 
-        {/* Layer name */}
         <LayerNameField
           editing={editing}
           name={layer.name}
@@ -334,18 +323,15 @@ const SortableLayerRow = ({
           value={editName}
         />
 
-        {/* Object count badge */}
         <span className="shrink-0 text-[10px] text-text-dim">
           {selectedInLayer > 0
             ? `${selectedInLayer}/${objectCount}`
             : objectCount}
         </span>
 
-        {/* Delete button (only if more than one layer) */}
         {layers.length > 1 && <DeleteLayerButton layerId={layer.id} />}
       </div>
 
-      {/* Expandable object list */}
       {isExpanded && (
         <ObjectList
           disableSortTransition={disableSortTransition}
@@ -357,7 +343,6 @@ const SortableLayerRow = ({
   );
 };
 
-// ── Drag handlers (extracted for complexity) ────────────────────────
 // The panel renders both layers and objects top-down (highest first), the
 // reverse of their storage order: layers are drawn from the reversed array and
 // objects sorted by zIndex descending. So a drop's *visual* index must be mapped
@@ -368,14 +353,13 @@ const handleLayerDrag = (
   activeId: string,
   overId: string,
   reversedLayers: Layer[],
-  totalLayers: number,
   reorderLayer: (id: string, newIndex: number) => void
 ) => {
   const overVisualIdx = reversedLayers.findIndex((l) => l.id === overId);
   if (overVisualIdx === -1) {
     return;
   }
-  const arrayIndex = totalLayers - 1 - overVisualIdx;
+  const arrayIndex = reversedLayers.length - 1 - overVisualIdx;
   reorderLayer(activeId, arrayIndex);
 };
 
@@ -420,7 +404,6 @@ const handleDragEnd = (event: DragEndEvent) => {
       activeParsed.id,
       overParsed.id,
       layers.toReversed(),
-      layers.length,
       reorderLayer
     );
   } else if (activeParsed.type === "obj" && overParsed.type === "obj") {
@@ -428,7 +411,6 @@ const handleDragEnd = (event: DragEndEvent) => {
   }
 };
 
-// ── Main LayersPanel ────────────────────────────────────────────────
 export const LayersPanel = () => {
   const layers = useEditorStore((s) => s.layers);
   const addLayer = useEditorStore((s) => s.addLayer);
@@ -460,7 +442,7 @@ export const LayersPanel = () => {
   };
 
   // Display layers reversed (top layer = last in array = first visually)
-  const reversedLayers = [...layers].toReversed();
+  const reversedLayers = layers.toReversed();
   const sortableLayerIds = reversedLayers.map((l) => layerDragId(l.id));
 
   const sensors = useSensors(
@@ -489,7 +471,6 @@ export const LayersPanel = () => {
       sensors={sensors}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-2">
-        {/* Scrollable layer list */}
         <div className="min-h-0 flex-1 overflow-y-auto">
           <SortableContext
             items={sortableLayerIds}
@@ -513,7 +494,6 @@ export const LayersPanel = () => {
           </SortableContext>
         </div>
 
-        {/* Actions (anchored at bottom) */}
         <div className="flex shrink-0 gap-1">
           <button
             className="flex-1 rounded bg-surface-hover px-2 py-1 text-text-dim text-xs transition-colors hover:text-text"

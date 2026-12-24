@@ -32,7 +32,6 @@ export const getCenter = (obj: RectObject): GridPoint => ({
   row: obj.position.row + Math.floor(obj.height / 2),
 });
 
-/** Get the exit direction for a given side. */
 export const getExitDirection = (side: ConnectorSide): Direction => {
   const directions: Record<ConnectorSide, Direction> = {
     bottom: "down",
@@ -120,10 +119,8 @@ const OPPOSITE: Record<Direction, Direction> = {
   up: "down",
 };
 
-/** Check if two directions are opposite. */
 const areOpposite = (a: Direction, b: Direction): boolean => OPPOSITE[a] === b;
 
-/** Check if two directions are on the same axis. */
 const sameAxis = (a: Direction, b: Direction): boolean => {
   const vertical = a === "up" || a === "down";
   const bVertical = b === "up" || b === "down";
@@ -253,7 +250,7 @@ const normalizeConnectorPoints = (
 };
 
 /**
- * Case 1: Opposite directions — straight line or Z-route.
+ * Opposite directions — straight line or Z-route.
  * Exit bottom → Entry top (or vice versa), exit right → entry left, etc.
  */
 const computeOppositeRoute = (
@@ -265,10 +262,8 @@ const computeOppositeRoute = (
 
   if (isVertical) {
     if (from.col === to.col) {
-      // Straight vertical line
       return { points: [from, to] };
     }
-    // Z-route: vertical → horizontal → vertical
     const midRow = Math.floor((from.row + to.row) / 2);
     return {
       points: [
@@ -280,12 +275,9 @@ const computeOppositeRoute = (
     };
   }
 
-  // Horizontal opposite
   if (from.row === to.row) {
-    // Straight horizontal line
     return { points: [from, to] };
   }
-  // Z-route: horizontal → vertical → horizontal
   const midCol = Math.floor((from.col + to.col) / 2);
   return {
     points: [
@@ -298,7 +290,7 @@ const computeOppositeRoute = (
 };
 
 /**
- * Case 2: Perpendicular directions.
+ * Perpendicular directions.
  *
  * When box rects are provided, always uses a 5-point route through the gap
  * between the two boxes, avoiding segments that hug box edges.
@@ -342,7 +334,6 @@ const computePerpendicularRoute = (
     };
   }
 
-  // From exits horizontally
   if (!(fromRect && toRect)) {
     const corner: GridPoint = { col: to.col, row: from.row };
     if (isAligned(fromDir, from, corner)) {
@@ -369,7 +360,7 @@ const computePerpendicularRoute = (
 };
 
 /**
- * Case 3: Parallel directions — U-route (3 bends).
+ * Parallel directions — U-route (3 bends).
  * Both exit the same direction (e.g., both exit right, or both exit bottom).
  */
 const computeParallelRoute = (
@@ -381,7 +372,6 @@ const computeParallelRoute = (
   const isPositive = fromDir === "down" || fromDir === "right";
 
   if (isVertical) {
-    // Both exit up or both exit down
     // Route: go out in fromDir, horizontal to align with to.col, come back to to
     const offsetRow = isPositive
       ? Math.max(from.row, to.row) + 2
@@ -396,7 +386,6 @@ const computeParallelRoute = (
     };
   }
 
-  // Both exit left or both exit right
   const offsetCol = isPositive
     ? Math.max(from.col, to.col) + 2
     : Math.min(from.col, to.col) - 2;
@@ -427,13 +416,10 @@ export const computeConnectorPath = (
 ): ConnectorPath => {
   let raw: ConnectorPath;
   if (areOpposite(fromDir, toDir)) {
-    // Case 1: facing each other on the same axis
     raw = computeOppositeRoute(from, to, fromDir);
   } else if (sameAxis(fromDir, toDir)) {
-    // Case 3: same direction (U-route)
     raw = computeParallelRoute(from, to, fromDir);
   } else {
-    // Case 2: perpendicular directions
     raw = computePerpendicularRoute(from, to, fromDir, fromRect, toRect);
   }
   return { points: normalizeConnectorPoints(raw.points) };
@@ -450,7 +436,6 @@ const CORNER_CHARS: Record<string, string> = {
   "up-right": "┌",
 };
 
-/** Get the corner character for a direction change. */
 export const getCornerChar = (fromDir: Direction, toDir: Direction): string =>
   CORNER_CHARS[`${fromDir}-${toDir}`] ?? "+";
 

@@ -2,6 +2,7 @@ import type { Layer, TextObject, WireObject } from "@wiretext/engine";
 
 import { useEditorStore } from "@/store";
 
+import { getExcludedLayerIds } from "./geometry";
 import type { ToolHandler, ToolPointer } from "./types";
 
 let creating = false;
@@ -13,10 +14,8 @@ const hitTestText = (
   objects: WireObject[],
   layers: Layer[]
 ): TextObject | null => {
-  const excluded = new Set(
-    layers.filter((l) => !l.visible || l.locked).map((l) => l.id)
-  );
-  const sorted = [...objects].toSorted((a, b) => b.zIndex - a.zIndex);
+  const excluded = getExcludedLayerIds(layers);
+  const sorted = objects.toSorted((a, b) => b.zIndex - a.zIndex);
   for (const obj of sorted) {
     if (obj.type !== "text" || excluded.has(obj.layerId)) {
       continue;
@@ -37,7 +36,6 @@ const hitTestText = (
 
 export const textTool: ToolHandler = {
   cursor: "text",
-  name: "text",
   onMouseDown(col: number, row: number, e: ToolPointer) {
     // Guard against double-fire (React Strict Mode / event replay)
     if (creating) {
@@ -50,14 +48,12 @@ export const textTool: ToolHandler = {
 
     const state = useEditorStore.getState();
 
-    // If already editing, exit editing first
     const wasEditing =
       state.editingTextId !== null && state.editingTextId !== "";
     if (wasEditing) {
       state.setEditingTextId(null);
     }
 
-    // Click on an existing text object → select it, double-click → edit it
     const hit = hitTestText(col, row, state.objects, state.layers);
     if (hit) {
       if (e.detail >= 2) {

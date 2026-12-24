@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   compose,
   computeRenderGridSize,
+  DEFAULT_BASE_URL,
   encodeDocument,
   gridToString,
   LAYOUT_GUIDE,
@@ -17,7 +18,6 @@ import { z } from "zod";
 
 import {
   CliError,
-  DEFAULT_BASE_URL,
   extractValidHash,
   parseArgs,
   parseInput,
@@ -25,16 +25,12 @@ import {
   validateFilePath,
 } from "./core";
 
-// ---------------------------------------------------------------------------
-// Machine-readable output
-//
 // Every command speaks one JSON envelope so agents never have to guess:
 //   success  { "ok": true, ... }   (plus a command-specific payload)
 //   failure  { "ok": false, "error": string, "code": string }
 // Failures exit 1, success exits 0. JSON is forced by --json and also
 // auto-selected in any non-TTY context (piped or redirected), so the output is
 // human-friendly only at an interactive terminal.
-// ---------------------------------------------------------------------------
 
 /** True for Node's ErrnoException (an Error carrying a string `code`). */
 const isErrnoException = (value: unknown): value is NodeJS.ErrnoException =>
@@ -47,15 +43,8 @@ type OutputMode = "human" | "json";
  * stdout is not a TTY (piped into a file, process, or agent). Only a bare
  * interactive terminal gets human-readable output.
  */
-const detectMode = (jsonFlag: boolean): OutputMode => {
-  if (jsonFlag) {
-    return "json";
-  }
-  if (!process.stdout.isTTY) {
-    return "json";
-  }
-  return "human";
-};
+const detectMode = (jsonFlag: boolean): OutputMode =>
+  jsonFlag || !process.stdout.isTTY ? "json" : "human";
 
 const emitJson = (data: Record<string, unknown>): void => {
   console.log(JSON.stringify(data));
@@ -74,10 +63,6 @@ const emitError = (mode: OutputMode, message: string, code: string): never => {
   }
   process.exit(1);
 };
-
-// ---------------------------------------------------------------------------
-// Input reading (filesystem / stdin)
-// ---------------------------------------------------------------------------
 
 /**
  * Read raw JSON input. A real path is read from disk (after
@@ -99,10 +84,6 @@ const readInput = (filePath?: string): string => {
   }
   return readFileSync(0, "utf-8");
 };
-
-// ---------------------------------------------------------------------------
-// Shell-injection-safe platform helpers (execFileSync)
-// ---------------------------------------------------------------------------
 
 const copyToClipboard = (text: string): boolean => {
   try {
@@ -149,10 +130,6 @@ const openInBrowser = (url: string): boolean => {
   }
 };
 
-// ---------------------------------------------------------------------------
-// Share API client
-// ---------------------------------------------------------------------------
-
 const SHARE_ERROR_CODE: Record<ShareClientError["kind"], string> = {
   api: "SHARE_FAILED",
   invalid_url: "INVALID_ARGUMENT",
@@ -173,10 +150,6 @@ const postShare = async (
     throw error;
   }
 };
-
-// ---------------------------------------------------------------------------
-// Commands
-// ---------------------------------------------------------------------------
 
 interface CommandOptions {
   baseUrl: string;
@@ -306,10 +279,6 @@ const cmdRender = (
   console.log(ascii);
 };
 
-// ---------------------------------------------------------------------------
-// Schema introspection — runtime JSON Schema from Zod definitions
-// ---------------------------------------------------------------------------
-
 const cmdSchema = (): void => {
   const documentSchema = z.object({
     layers: z
@@ -326,17 +295,9 @@ const cmdSchema = (): void => {
   console.log(JSON.stringify(jsonSchema, null, 2));
 };
 
-// ---------------------------------------------------------------------------
-// Agent knowledge packaging — layout guide accessible via CLI
-// ---------------------------------------------------------------------------
-
 const cmdContext = (): void => {
   console.log(LAYOUT_GUIDE);
 };
-
-// ---------------------------------------------------------------------------
-// Help — structured in JSON mode, human-readable otherwise
-// ---------------------------------------------------------------------------
 
 const printHelp = (mode: OutputMode): void => {
   if (mode === "json") {
@@ -410,10 +371,6 @@ Agent introspection:
   wiretext context      Layout guide with sizing rules and gotchas`);
 };
 
-// ---------------------------------------------------------------------------
-// Main
-// ---------------------------------------------------------------------------
-
 const main = async (): Promise<void> => {
   const parsed = parseArgs(process.argv.slice(2));
   const mode = detectMode(parsed.jsonFlag);
@@ -423,10 +380,7 @@ const main = async (): Promise<void> => {
     process.exit(0);
   }
 
-  const baseUrl =
-    parsed.baseUrl === DEFAULT_BASE_URL
-      ? DEFAULT_BASE_URL
-      : validateBaseUrl(parsed.baseUrl);
+  const baseUrl = validateBaseUrl(parsed.baseUrl);
 
   const cmdOptions: CommandOptions = {
     baseUrl,

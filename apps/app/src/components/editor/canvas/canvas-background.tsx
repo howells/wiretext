@@ -14,7 +14,6 @@ export const CanvasBackground = ({
   originRow: number;
 }) => (
   <>
-    {/* Infinite grid background dots */}
     <div
       className="pointer-events-none absolute inset-0"
       style={{

@@ -45,10 +45,8 @@ const computeReorderedZIndexes = (
     .filter((o) => o.layerId === target.layerId)
     .toSorted((a, b) => b.zIndex - a.zIndex);
 
-  // Remove target from sorted list
   const without = layerObjs.filter((o) => o.id !== target.id);
 
-  // Insert at new position (clamped)
   const clamped = Math.max(0, Math.min(without.length, newPosition));
   const reordered = [
     ...without.slice(0, clamped),

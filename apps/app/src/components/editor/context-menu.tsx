@@ -184,7 +184,6 @@ const buildSelectionEntries = ({
   return entries;
 };
 
-// Empty canvas context menu
 const buildEmptyCanvasEntries = (
   act: (fn: () => void) => () => void,
   hasClipboard: boolean
@@ -220,7 +219,6 @@ const ContextMenuContent = ({
   const clipboard = useEditorStore((s) => s.clipboard);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close on outside click
   useEffect(() => {
     const handlePointerDown = (e: PointerEvent) => {
       if (
@@ -276,7 +274,6 @@ const ContextMenuContent = ({
     (o) => o.groupId !== undefined && o.groupId !== ""
   );
 
-  // Other layers for "Move to Layer" submenu
   const otherLayers = layers.filter((l) => {
     if (selectedLayerIds.size === 1) {
       return l.id !== [...selectedLayerIds][0];

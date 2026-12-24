@@ -68,8 +68,6 @@ const connector = (id: string): ConnectorObject => ({
   zIndex: 0,
 });
 
-// ─── hitTest ──────────────────────────────────────────
-
 describe("hitTest", () => {
   const visible = layer("layer-1");
 
@@ -97,8 +95,6 @@ describe("hitTest", () => {
     expect(hitTest(3, 3, [obj], [locked])).toBeNull();
   });
 });
-
-// ─── getResizeHandle ──────────────────────────────────
 
 describe("getResizeHandle", () => {
   // box at col 10..19, row 10..19 (width/height 10)
@@ -158,8 +154,6 @@ describe("getResizeHandle", () => {
     });
   });
 });
-
-// ─── objectIntersectsRect ─────────────────────────────
 
 describe("objectIntersectsRect", () => {
   // box occupies cols 10..19, rows 10..19 (bounds col=10..20, row=10..20)

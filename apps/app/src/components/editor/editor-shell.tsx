@@ -178,7 +178,6 @@ const shareDocument = async (
   const state = useEditorStore.getState();
   const encoded = encodeDocument(state.objects, state.layers);
 
-  // Try short URL first
   try {
     const res = await fetch("/api/share", {
       body: JSON.stringify({ data: encoded }),
@@ -201,7 +200,6 @@ const shareDocument = async (
     // Fall through to hash URL
   }
 
-  // Fallback: hash URL
   const url = getShareUrl(state.objects, state.layers);
   const ok = await copyToClipboard(url);
   if (ok) {
@@ -479,10 +477,8 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
           {metrics && <TextEditorOverlay metrics={metrics} />}
           {metrics && <LabelEditorOverlay metrics={metrics} />}
 
-          {/* Empty state prompt */}
           {objects.length === 0 && <EmptyStatePrompt />}
 
-          {/* Top-right action buttons */}
           <ActionButtons
             onShare={handleShare}
             resolvedTheme={resolvedTheme}
@@ -500,7 +496,6 @@ export const EditorShell = ({ initialDocument }: EditorShellProps) => {
           />
         </div>
 
-        {/* Inspector sidebar */}
         <InspectorSidebar
           compactOpen={compactPanel === "inspector"}
           onCloseCompact={closeCompactPanel}

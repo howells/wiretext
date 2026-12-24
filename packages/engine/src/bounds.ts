@@ -37,7 +37,7 @@ export const getObjectBounds = (obj: WireObject): ObjectBounds => {
       const lines = obj.content.split("\n");
       return {
         col: obj.position.col,
-        height: lines.length || 1,
+        height: lines.length,
         row: obj.position.row,
         width: Math.max(...lines.map((l) => displayWidth(l)), 1),
       };
@@ -56,9 +56,6 @@ export const getObjectBounds = (obj: WireObject): ObjectBounds => {
       };
     }
     case "connector": {
-      // Connector bounds require the full objects array to resolve paths.
-      // Return a minimal 1x1 bounds at the connector's position.
-      // For accurate bounds, use getConnectorBounds() with the objects array.
       return {
         col: obj.position.col,
         height: 1,

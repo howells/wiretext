@@ -36,7 +36,6 @@ const createLineTool = (kind: "line" | "arrow"): ToolHandler => {
 
   return {
     cursor: "crosshair",
-    name: kind,
     onCancel() {
       if (!dragStart) {
         return;

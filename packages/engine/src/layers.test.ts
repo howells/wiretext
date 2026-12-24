@@ -5,10 +5,6 @@ import { resolveLayers } from "./layers";
 import { must, mustBeBox, mustBeComponent } from "./test-utils";
 import type { BoxObject, Layer, WireObject } from "./types";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const makeDefaultLayer = (id = "default-layer"): Layer => ({
   id,
   locked: false,
@@ -27,10 +23,6 @@ const makeObject = (overrides: Partial<BoxObject> = {}): WireObject => ({
   zIndex: 0,
   ...overrides,
 });
-
-// ---------------------------------------------------------------------------
-// resolveLayers — no user layers (fallback to default)
-// ---------------------------------------------------------------------------
 
 describe("resolveLayers — no user layers", () => {
   it("returns the default layer when userLayers is undefined", () => {
@@ -63,10 +55,6 @@ describe("resolveLayers — no user layers", () => {
     expect(original).toEqual(copy);
   });
 });
-
-// ---------------------------------------------------------------------------
-// resolveLayers — with user layers
-// ---------------------------------------------------------------------------
 
 describe("resolveLayers — with user layers", () => {
   it("creates Layer objects with visible=true and locked=false", () => {
@@ -201,10 +189,6 @@ describe("resolveLayers — with user layers", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// resolveLayers — empty objects array
-// ---------------------------------------------------------------------------
-
 describe("resolveLayers — empty objects", () => {
   it("handles empty objects with no user layers", () => {
     const defaultLayer = makeDefaultLayer();
@@ -223,10 +207,6 @@ describe("resolveLayers — empty objects", () => {
     expect(must(result.layers[0]).id).toBe("ui");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Integration: resolveLayers with fillDefaults output
-// ---------------------------------------------------------------------------
 
 describe("resolveLayers — integration with fillDefaults", () => {
   it("correctly reassigns fillDefaults auto-generated layerIds", () => {
@@ -304,10 +284,6 @@ describe("resolveLayers — integration with fillDefaults", () => {
     expect(result.layers).toEqual([defaultLayer]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// resolveLayers — preserves all object properties
-// ---------------------------------------------------------------------------
 
 describe("resolveLayers — property preservation", () => {
   it("preserves all object properties when reassigning layer", () => {

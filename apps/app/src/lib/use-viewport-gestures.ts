@@ -35,7 +35,6 @@ export const useViewportGestures = (
   const panViewport = useEditorStore((s) => s.panViewport);
   const zoomViewport = useEditorStore((s) => s.zoomViewport);
 
-  // --- Space key tracking (skip when focus is in a text input) -----------
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space" && !e.repeat) {
@@ -148,7 +147,6 @@ export const useViewportGestures = (
           }
         }
 
-        // memo for next frame
         return scale;
       },
 
@@ -160,7 +158,6 @@ export const useViewportGestures = (
         }
       },
 
-      // Scroll-to-pan + ctrl/cmd+scroll zoom
       onWheel: ({ event, delta: [dx, dy], ctrlKey }) => {
         event.preventDefault();
         if (ctrlKey || event.metaKey) {

@@ -6,9 +6,6 @@ export interface ShowcaseLayout {
   objects: MinimalObject[];
 }
 
-// ═══════════════════════════════════════════════════════════════
-// 1. SaaS Analytics Dashboard
-// ═══════════════════════════════════════════════════════════════
 const dashboard: ShowcaseLayout = {
   description:
     "Metric cards with body stats, revenue chart, channel sidebar, and a filterable data table",
@@ -141,9 +138,6 @@ const dashboard: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 2. E-commerce Product Page
-// ═══════════════════════════════════════════════════════════════
 const ecommerce: ShowcaseLayout = {
   description:
     "Product page with image, pricing card with body text, size selector, reviews with ratings",
@@ -278,9 +272,6 @@ const ecommerce: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 3. Email Client
-// ═══════════════════════════════════════════════════════════════
 const emailClient: ShowcaseLayout = {
   description:
     "Three-pane email layout with folder list, message table, and reading pane with body text",
@@ -364,9 +355,6 @@ const emailClient: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 4. Social Media Feed
-// ═══════════════════════════════════════════════════════════════
 const socialFeed: ShowcaseLayout = {
   description:
     "Mobile-style social feed with post cards, avatars, image placeholders, and engagement stats",
@@ -463,9 +451,6 @@ const socialFeed: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 5. Kanban Board
-// ═══════════════════════════════════════════════════════════════
 const kanban: ShowcaseLayout = {
   description:
     "Project board with multiline task cards using body text and progress indicators",
@@ -619,9 +604,6 @@ const kanban: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 6. Settings Page
-// ═══════════════════════════════════════════════════════════════
 const settings: ShowcaseLayout = {
   description:
     "Account settings with tabs, form inputs, toggles, and alert banners",
@@ -753,9 +735,6 @@ const settings: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 7. Chat Application
-// ═══════════════════════════════════════════════════════════════
 const chat: ShowcaseLayout = {
   description:
     "Real-time chat with sidebar contacts, message bubbles, and typing indicators",
@@ -865,9 +844,6 @@ const chat: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 8. CMS Editor
-// ═══════════════════════════════════════════════════════════════
 const cmsEditor: ShowcaseLayout = {
   description:
     "Rich text editor with toolbar, sidebar metadata, and live preview card",
@@ -966,9 +942,6 @@ const cmsEditor: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 9. Signup Wizard
-// ═══════════════════════════════════════════════════════════════
 const signupWizard: ShowcaseLayout = {
   description:
     "Multi-step registration flow with stepper, form fields, and progress tracking",
@@ -1071,9 +1044,6 @@ const signupWizard: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 10. Pricing Page
-// ═══════════════════════════════════════════════════════════════
 const pricingPage: ShowcaseLayout = {
   description:
     "Three-tier pricing with feature cards using body text and a comparison table",
@@ -1182,9 +1152,6 @@ const pricingPage: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 11. Music Player
-// ═══════════════════════════════════════════════════════════════
 const musicPlayer: ShowcaseLayout = {
   description:
     "Desktop music app with playlist, album art, progress bar, and now-playing card",
@@ -1275,9 +1242,6 @@ const musicPlayer: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 12. Admin User Management
-// ═══════════════════════════════════════════════════════════════
 const adminUsers: ShowcaseLayout = {
   description:
     "Admin panel with search, filters, user table, and detail modal with body text",
@@ -1365,9 +1329,6 @@ const adminUsers: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 13. File Manager
-// ═══════════════════════════════════════════════════════════════
 const fileManager: ShowcaseLayout = {
   description:
     "Cloud file browser with folder tree, breadcrumbs, and file grid with skeleton loading",
@@ -1478,9 +1439,6 @@ const fileManager: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 14. API Documentation
-// ═══════════════════════════════════════════════════════════════
 const apiDocs: ShowcaseLayout = {
   description:
     "REST API docs with endpoint list, method badges, request/response code blocks",
@@ -1554,9 +1512,6 @@ const apiDocs: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 15. Calendar / Scheduling
-// ═══════════════════════════════════════════════════════════════
 const calendar: ShowcaseLayout = {
   description:
     "Week view calendar with time slots, event cards, and a new event modal",
@@ -1670,9 +1625,6 @@ const calendar: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 16. Invoice Builder
-// ═══════════════════════════════════════════════════════════════
 const invoiceBuilder: ShowcaseLayout = {
   description:
     "Professional invoice template with company info, line items table, and payment details",
@@ -1790,9 +1742,6 @@ const invoiceBuilder: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 17. Onboarding Flow
-// ═══════════════════════════════════════════════════════════════
 const onboarding: ShowcaseLayout = {
   description:
     "Welcome screen with feature cards, progress stepper, and getting-started checklist",
@@ -1906,9 +1855,6 @@ const onboarding: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 18. Dashboard with Flowchart
-// ═══════════════════════════════════════════════════════════════
 const flowchart: ShowcaseLayout = {
   description:
     "System architecture diagram with boxes, arrows, and annotations showing a deploy pipeline",
@@ -2052,9 +1998,6 @@ const flowchart: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 19. Mobile App Wireframe
-// ═══════════════════════════════════════════════════════════════
 const mobileApp: ShowcaseLayout = {
   description:
     "Side-by-side mobile screens showing login, home feed, and profile views",
@@ -2249,9 +2192,6 @@ const mobileApp: ShowcaseLayout = {
   ],
 };
 
-// ═══════════════════════════════════════════════════════════════
-// 20. Component Showcase
-// ═══════════════════════════════════════════════════════════════
 const componentShowcase: ShowcaseLayout = {
   description:
     "Every UI component in one view — buttons, inputs, toggles, tables, alerts, ratings, and more",

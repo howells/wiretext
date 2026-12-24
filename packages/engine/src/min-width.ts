@@ -3,7 +3,7 @@ import { COMPONENT_BY_TYPE, COMPONENT_DEFS } from "./components";
 import type { ComponentType } from "./types";
 
 /** Components that render their content directly with no surrounding border or fill, and so may be a single cell tall. */
-const BORDERLESS_COMPONENTS: ReadonlySet<ComponentType> = new Set(
+export const BORDERLESS_COMPONENTS: ReadonlySet<ComponentType> = new Set(
   COMPONENT_DEFS.filter((d) => d.borderless).map((d) => d.type)
 );
 
@@ -109,5 +109,3 @@ export const getComponentMinWidth = (obj: MinWidthInput): number => {
 
   return def.borderless ? 1 : 3;
 };
-
-export { BORDERLESS_COMPONENTS };

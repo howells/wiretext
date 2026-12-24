@@ -355,8 +355,6 @@ describe("compose", () => {
       }
     }
   });
-
-  // ─── Overflow truncation with ellipsis ──────────────────────────────
   describe("text overflow truncation", () => {
     it("input truncates long label with ellipsis", () => {
       const input = makeComponent("input", 10, 3, {

@@ -227,13 +227,12 @@ const sortForRendering = (
     layerOrder.set(layer.id, i);
   }
 
-  // Filter out objects on hidden layers
   const hiddenLayerIds = new Set(
     layers.filter((l) => !l.visible).map((l) => l.id)
   );
   const visible = objects.filter((obj) => !hiddenLayerIds.has(obj.layerId));
 
-  return [...visible].toSorted((a, b) => {
+  return visible.toSorted((a, b) => {
     const layerA = layerOrder.get(a.layerId) ?? 0;
     const layerB = layerOrder.get(b.layerId) ?? 0;
     if (layerA !== layerB) {
@@ -260,7 +259,7 @@ export const compose = (
   const grid = createGrid(gridSize);
   const sorted = layers
     ? sortForRendering(objects, layers)
-    : [...objects].toSorted((a, b) => a.zIndex - b.zIndex);
+    : objects.toSorted((a, b) => a.zIndex - b.zIndex);
 
   for (const obj of sorted) {
     switch (obj.type) {
@@ -306,12 +305,10 @@ export const compose = (
 export const gridToString = (grid: string[][]): string =>
   grid
     .map((row) => {
-      // Trim trailing spaces and shadows
       let end = row.length - 1;
       while (end >= 0 && (row[end] === " " || row[end] === SHADOW)) {
         end -= 1;
       }
-      // Build string, skipping shadow cells
       let line = "";
       for (let c = 0; c <= end; c += 1) {
         if (row[c] !== SHADOW) {

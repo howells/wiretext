@@ -83,8 +83,6 @@ const createShowcase = (): Showcase => {
 
 const addFormControls = (showcase: Showcase): void => {
   const { add, label } = showcase;
-
-  // ── BUTTON ────────────────────────────────────────────────
   let r = 0;
   label("BUTTON", 0, r);
   // custom label
@@ -114,8 +112,6 @@ const addFormControls = (showcase: Showcase): void => {
     iconPosition: "right",
     label: "Save",
   });
-
-  // ── INPUT ─────────────────────────────────────────────────
   r = 9;
   label("INPUT", 0, r);
   // custom label
@@ -126,8 +122,6 @@ const addFormControls = (showcase: Showcase): void => {
   add("input", 38, r + 1, 18, 3, { icon: "@", label: "Search" });
   // icon + truncated
   add("input", 58, r + 1, 12, 3, { icon: "Q", label: "Long placeholder text" });
-
-  // ── SELECT ────────────────────────────────────────────────
   r = 14;
   label("SELECT", 0, r);
   // custom label
@@ -136,8 +130,6 @@ const addFormControls = (showcase: Showcase): void => {
   add("select", 20, r + 1, 14, 3);
   // truncated
   add("select", 36, r + 1, 10, 3, { label: "Very long select label" });
-
-  // ── CHECKBOX ──────────────────────────────────────────────
   r = 19;
   label("CHECKBOX", 0, r);
   // unchecked (default)
@@ -151,8 +143,6 @@ const addFormControls = (showcase: Showcase): void => {
     checked: true,
     label: "Very long checkbox label",
   });
-
-  // ── RADIO ─────────────────────────────────────────────────
   r = 24;
   label("RADIO", 0, r);
   // unselected (default)
@@ -170,8 +160,6 @@ const addFormControls = (showcase: Showcase): void => {
 
 const addContainers = (showcase: Showcase): void => {
   const { add, label } = showcase;
-
-  // ── CARD ──────────────────────────────────────────────────
   let r = 29;
   label("CARD", 0, r);
   // custom label
@@ -182,8 +170,6 @@ const addContainers = (showcase: Showcase): void => {
   add("card", 42, r + 1, 22, 8, { borderStyle: "rounded", label: "My Card" });
   // truncated
   add("card", 66, r + 1, 12, 6, { label: "Very Long Card Title" });
-
-  // ── MODAL ─────────────────────────────────────────────────
   r = 39;
   label("MODAL", 0, r);
   // custom label + close btn
@@ -192,8 +178,6 @@ const addContainers = (showcase: Showcase): void => {
   add("modal", 26, r + 1, 18, 7);
   // truncated
   add("modal", 46, r + 1, 14, 6, { label: "Very Long Modal Title" });
-
-  // ── BROWSER ───────────────────────────────────────────────
   r = 49;
   label("BROWSER", 0, r);
   // custom URL
@@ -204,8 +188,6 @@ const addContainers = (showcase: Showcase): void => {
   add("browser", 38, r + 1, 28, 7);
   // height < 5 (no controls)
   add("browser", 68, r + 1, 20, 4);
-
-  // ── TABLE ─────────────────────────────────────────────────
   r = 59;
   label("TABLE", 0, r);
   // 3 columns
@@ -225,8 +207,6 @@ const addContainers = (showcase: Showcase): void => {
 
 const addNavAndProgress = (showcase: Showcase): void => {
   const { add, label } = showcase;
-
-  // ── NAVBAR ────────────────────────────────────────────────
   let r = 68;
   label("NAVBAR", 0, r);
   // full
@@ -241,8 +221,6 @@ const addNavAndProgress = (showcase: Showcase): void => {
   add("navbar", 64, r + 1, 16, 3, { navItems: [] });
   // default (no navItems)
   add("navbar", 82, r + 1, 12, 3);
-
-  // ── TABS ──────────────────────────────────────────────────
   r = 73;
   label("TABS", 0, r);
   // full
@@ -251,8 +229,6 @@ const addNavAndProgress = (showcase: Showcase): void => {
   add("tabs", 30, r + 1, 16, 3, { tabs: ["Overview", "Settings", "Advanced"] });
   // single tab
   add("tabs", 48, r + 1, 14, 3, { tabs: ["Only Tab"] });
-
-  // ── PROGRESS ──────────────────────────────────────────────
   r = 78;
   label("PROGRESS", 0, r);
   // partial
@@ -267,8 +243,6 @@ const addNavAndProgress = (showcase: Showcase): void => {
 
 const addIconGallery = (showcase: Showcase): number => {
   const { add, label } = showcase;
-
-  // ── ICONS (all available) ───────────────────────────────────
   let r = 83;
   label("ICONS", 0, r);
   r += 1;
@@ -288,8 +262,6 @@ const addIconGallery = (showcase: Showcase): number => {
 const addMediaAndFeedback = (showcase: Showcase, start: number): number => {
   const { add, label } = showcase;
   let r = start;
-
-  // ── AVATAR ────────────────────────────────────────────────
   r += 1;
   label("AVATAR", 0, r);
   // spaced initials
@@ -302,8 +274,6 @@ const addMediaAndFeedback = (showcase: Showcase, start: number): number => {
   add("avatar", 21, r + 1, 5, 3, { label: "" });
   // clipped long label
   add("avatar", 28, r + 1, 5, 3, { label: "ABCDEF" });
-
-  // ── IMAGE ─────────────────────────────────────────────────
   r += 5;
   label("IMAGE", 0, r);
   // with label
@@ -314,8 +284,6 @@ const addMediaAndFeedback = (showcase: Showcase, start: number): number => {
   add("image", 38, r + 1, 12, 5);
   // truncated label
   add("image", 52, r + 1, 12, 5, { label: "A very long image alt text" });
-
-  // ── TOGGLE ────────────────────────────────────────────────
   r += 9;
   label("TOGGLE", 0, r);
   // off (default)
@@ -331,8 +299,6 @@ const addMediaAndFeedback = (showcase: Showcase, start: number): number => {
     checked: true,
     label: "Enable all notifications",
   });
-
-  // ── ALERT ─────────────────────────────────────────────────
   r += 7;
   label("ALERT", 0, r);
   // info (default label)
@@ -361,8 +327,6 @@ const addMediaAndFeedback = (showcase: Showcase, start: number): number => {
 const addDividersAndLists = (showcase: Showcase, start: number): number => {
   const { add, label } = showcase;
   let r = start;
-
-  // ── DIVIDER ───────────────────────────────────────────────
   r += 13;
   label("DIVIDER", 0, r);
   // with label
@@ -373,8 +337,6 @@ const addDividersAndLists = (showcase: Showcase, start: number): number => {
   add("divider", 0, r + 5, 14, 1, { label: "Very Long Section Header" });
   // narrow (< 5, fallback)
   add("divider", 0, r + 7, 4, 1, { label: "OR" });
-
-  // ── BREADCRUMB ────────────────────────────────────────────
   label("BREADCRUMB", 34, r);
   // default sep
   add("breadcrumb", 34, r + 1, 30, 1, {
@@ -389,8 +351,6 @@ const addDividersAndLists = (showcase: Showcase, start: number): number => {
   add("breadcrumb", 34, r + 5, 14, 1, {
     items: ["Home", "Products", "Electronics", "Phones"],
   });
-
-  // ── LIST ──────────────────────────────────────────────────
   r += 10;
   label("LIST", 0, r);
   // bullet (default)
@@ -418,8 +378,6 @@ const addDividersAndLists = (showcase: Showcase, start: number): number => {
 const addIndicators = (showcase: Showcase, start: number): number => {
   const { add, label } = showcase;
   let r = start;
-
-  // ── STEPPER ───────────────────────────────────────────────
   r += 6;
   label("STEPPER", 0, r);
   // first active
@@ -442,8 +400,6 @@ const addIndicators = (showcase: Showcase, start: number): number => {
     activeStep: 0,
     items: ["Start", "Middle", "End"],
   });
-
-  // ── RATING ────────────────────────────────────────────────
   r += 7;
   label("RATING", 0, r);
   // partial + label
@@ -460,8 +416,6 @@ const addIndicators = (showcase: Showcase, start: number): number => {
     maxValue: 5,
     value: 4,
   });
-
-  // ── SKELETON ──────────────────────────────────────────────
   r += 7;
   label("SKELETON", 0, r);
   // single row
@@ -475,8 +429,6 @@ const addIndicators = (showcase: Showcase, start: number): number => {
 const addBoxPrimitives = (showcase: Showcase, start: number): number => {
   const { label, nextId, objects } = showcase;
   let r = start;
-
-  // ── BOX PRIMITIVES ────────────────────────────────────────
   r += 5;
   label("BOX", 0, r);
   objects.push(
@@ -565,8 +517,6 @@ const addBoxPrimitives = (showcase: Showcase, start: number): number => {
 const addLinesAndArrows = (showcase: Showcase, start: number): number => {
   const { label, nextId, objects } = showcase;
   let r = start;
-
-  // ── LINES & ARROWS ────────────────────────────────────────
   r += 8;
   label("LINE & ARROW", 0, r);
   objects.push(

@@ -7,7 +7,7 @@ import type { Layer, WireObject } from "./types";
 /** Production Wiretext host. */
 export const DEFAULT_BASE_URL = "https://wiretext.app";
 
-const DEFAULT_SHARE_TIMEOUT_MS = 15_000;
+const SHARE_TIMEOUT_MS = 15_000;
 // oxlint-disable-next-line no-control-regex -- rejecting control characters in URLs is intentional
 const CONTROL_CHARS_RE = /[\u{0}-\u{1F}]/u;
 
@@ -106,8 +106,7 @@ export const validateShareUrl = (url: string): string => {
 /** Run the canonical fillDefaults -> resolveLayers -> addPadding pipeline. */
 export const prepareDocument = (
   objects: MinimalObject[],
-  userLayers?: readonly { id: string; name: string }[],
-  padding = 1
+  userLayers?: readonly { id: string; name: string }[]
 ): { layers: Layer[]; objects: WireObject[] } => {
   const { objects: filled, layer: defaultLayer } = fillDefaults(objects);
   const { objects: resolved, layers } = resolveLayers(
@@ -115,7 +114,7 @@ export const prepareDocument = (
     defaultLayer,
     userLayers
   );
-  return { layers, objects: addPadding(resolved, padding) };
+  return { layers, objects: addPadding(resolved) };
 };
 
 const tryParseJson = async (res: Response): Promise<unknown> => {
@@ -151,8 +150,7 @@ const parseShareResponse = (body: unknown): { id: string; url: string } => {
 /** POST an encoded document to `<baseUrl>/api/share` with a timeout and response validation. */
 export const postShareDocument = async (
   baseUrl: string,
-  data: string,
-  timeoutMs = DEFAULT_SHARE_TIMEOUT_MS
+  data: string
 ): Promise<{ id: string; url: string }> => {
   const origin = normalizeBaseUrl(baseUrl);
   let res: Response;
@@ -161,7 +159,7 @@ export const postShareDocument = async (
       body: JSON.stringify({ data }),
       headers: { "Content-Type": "application/json" },
       method: "POST",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(SHARE_TIMEOUT_MS),
     });
   } catch {
     throw new ShareClientError(

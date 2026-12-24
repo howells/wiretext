@@ -74,8 +74,6 @@ const makeText = (col: number, row: number, content: string): TextObject => ({
   zIndex: 0,
 });
 
-// ─── screenToGrid ──────────────────────────────────────
-
 describe("screenToGrid", () => {
   it("converts origin screen position to grid (0,0)", () => {
     const pt = screenToGrid(0, 0, DEFAULT_VIEWPORT, METRICS);
@@ -117,8 +115,6 @@ describe("screenToGrid", () => {
   });
 });
 
-// ─── gridToScreen ──────────────────────────────────────
-
 describe("gridToScreen", () => {
   it("converts grid origin to screen (panX, panY)", () => {
     const viewport: Viewport = { panX: 50, panY: 30, zoom: 1 };
@@ -158,8 +154,6 @@ describe("gridToScreen", () => {
     expect(grid).toEqual({ col, row });
   });
 });
-
-// ─── shiftObjectsForRender ─────────────────────────────
 
 describe("shiftObjectsForRender", () => {
   it("returns objects unmodified when all positions are non-negative", () => {
@@ -302,8 +296,6 @@ describe("shiftObjectsForRender", () => {
   });
 });
 
-// ─── fitViewport ───────────────────────────────────────
-
 describe("fitViewport", () => {
   const CANVAS_W = 1000;
   const CANVAS_H = 800;
@@ -415,8 +407,6 @@ describe("fitViewport", () => {
     expect(center.y).toBeGreaterThan(0);
   });
 });
-
-// ─── Pre position consistency with gridToScreen ────────
 
 describe("pre position consistency", () => {
   it("shifted pre position matches gridToScreen for objects at origin", () => {

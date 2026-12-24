@@ -3,7 +3,7 @@ import { hasRectBounds } from "@wiretext/engine";
 
 import { useEditorStore } from "@/store";
 
-import { hitTest } from "./select";
+import { hitTest } from "./geometry";
 import type { ToolHandler } from "./types";
 
 let fromObject: WireObject | null = null;
@@ -31,7 +31,6 @@ const getCenter = (obj: WireObject): { col: number; row: number } => {
 
 export const connectorTool: ToolHandler = {
   cursor: "crosshair",
-  name: "connector",
   onCancel() {
     if (!fromObject) {
       return;
@@ -42,7 +41,6 @@ export const connectorTool: ToolHandler = {
   onMouseDown(col, row) {
     fromObject = findRectTarget(col, row);
     if (fromObject) {
-      // Show a direction arrow from source center to cursor
       const center = getCenter(fromObject);
       const state = useEditorStore.getState();
       state.setDraft({
@@ -74,7 +72,6 @@ export const connectorTool: ToolHandler = {
         zIndex: 9999,
       });
     } else {
-      // Over empty space — show a direction arrow from source center
       const center = getCenter(fromObject);
       state.setDraft({
         endPosition: { col, row },

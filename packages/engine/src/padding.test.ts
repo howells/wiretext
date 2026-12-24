@@ -5,10 +5,6 @@ import { addPadding, prepareForExport, shiftObjects } from "./padding";
 import { must, mustBeArrow, mustBeBox, mustBeLine } from "./test-utils";
 import type { WireObject } from "./types";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const makeBox = (
   col: number,
   row: number,
@@ -61,10 +57,6 @@ const makeLine = (
   type: "line",
   zIndex: 0,
 });
-
-// ---------------------------------------------------------------------------
-// getContentBounds
-// ---------------------------------------------------------------------------
 
 describe("getContentBounds", () => {
   it("returns null for empty array", () => {
@@ -124,10 +116,6 @@ describe("getContentBounds", () => {
     expect(bounds).toEqual({ maxCol: 9, maxRow: 4, minCol: 3, minRow: 2 });
   });
 });
-
-// ---------------------------------------------------------------------------
-// shiftObjects
-// ---------------------------------------------------------------------------
 
 describe("shiftObjects", () => {
   it("shifts box positions", () => {
@@ -205,10 +193,6 @@ describe("shiftObjects", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// addPadding
-// ---------------------------------------------------------------------------
-
 describe("addPadding", () => {
   it("returns empty array for empty input", () => {
     expect(addPadding([])).toEqual([]);
@@ -275,10 +259,6 @@ describe("addPadding", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// prepareForExport
-// ---------------------------------------------------------------------------
-
 describe("prepareForExport", () => {
   it("returns empty result for empty objects", () => {
     const result = prepareForExport([]);
@@ -344,10 +324,6 @@ describe("prepareForExport", () => {
     expect(result.objects).toHaveLength(3);
   });
 });
-
-// ---------------------------------------------------------------------------
-// getContentBounds + addPadding integration
-// ---------------------------------------------------------------------------
 
 describe("padding integration", () => {
   it("after addPadding, content bounds start at >= padding", () => {

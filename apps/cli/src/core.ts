@@ -8,8 +8,6 @@ import { layerSchema, validatedObjectsSchema } from "@wiretext/schemas";
 import type { wireObjectSchema } from "@wiretext/schemas";
 import { z } from "zod";
 
-export { DEFAULT_BASE_URL } from "@wiretext/engine";
-
 // Regex patterns for input hardening, kept at module scope so they compile
 // once instead of on every call. Control characters (null bytes, escape
 // sequences, etc.) are rejected outright because they have no legitimate use
@@ -41,12 +39,8 @@ export class CliError extends Error {
 }
 
 /** True for a non-null object value (a record with unknown-typed members). */
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
+const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
-
-// ---------------------------------------------------------------------------
-// Input hardening — defend against agent hallucination patterns
-// ---------------------------------------------------------------------------
 
 /**
  * Guard a file path before it reaches the filesystem. Rejects control
@@ -136,10 +130,6 @@ export const extractValidHash = (
   return { encoded, objectCount: decoded.objects.length };
 };
 
-// ---------------------------------------------------------------------------
-// Input parsing & validation
-// ---------------------------------------------------------------------------
-
 export interface ParsedInput {
   layers?: z.infer<typeof layerSchema>[];
   objects: z.infer<typeof wireObjectSchema>[];
@@ -192,10 +182,6 @@ export const parseInput = (raw: string): ParsedInput => {
 
   return { layers, objects: result.data };
 };
-
-// ---------------------------------------------------------------------------
-// Arg parsing (extracted for complexity budget)
-// ---------------------------------------------------------------------------
 
 export interface ParsedArgs {
   baseUrl: string;

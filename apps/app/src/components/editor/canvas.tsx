@@ -32,7 +32,7 @@ import { setHoverCoord } from "@/lib/hover-coord";
 import { useTouchTools } from "@/lib/use-touch-tools";
 import { useViewportGestures } from "@/lib/use-viewport-gestures";
 import { useEditorStore } from "@/store";
-import { hitTest } from "@/tools/select";
+import { hitTest } from "@/tools/geometry";
 import type { ToolPointer } from "@/tools/types";
 
 interface CanvasProps {
@@ -61,7 +61,6 @@ const composeCanvasText = (
   return { originCol, originRow, text: gridToString(grid) };
 };
 
-// Build selection overlay rects with handle info
 const buildSelectionRects = (
   selectedObjects: WireObject[],
   objects: WireObject[],
@@ -86,7 +85,6 @@ const buildSelectionRects = (
     };
   });
 
-// Endpoint handles for selected lines/arrows
 const buildEndpointHandles = (
   selectedObjects: WireObject[],
   viewport: Viewport,
@@ -152,7 +150,7 @@ const openContextMenu = (col: number, row: number, x: number, y: number) => {
 const useWindowMouseUp = (
   draggingRef: React.RefObject<boolean>,
   lastGridPointRef: React.RefObject<{ col: number; row: number }>,
-  onMouseUp?: (col: number, row: number) => void
+  onMouseUp: (col: number, row: number) => void
 ) => {
   const handleWindowMouseUp = useEffectEvent(() => {
     if (!draggingRef.current) {
@@ -160,7 +158,7 @@ const useWindowMouseUp = (
     }
     draggingRef.current = false;
     const { col, row } = lastGridPointRef.current;
-    onMouseUp?.(col, row);
+    onMouseUp(col, row);
   });
 
   useEffect(() => {
@@ -311,10 +309,8 @@ export const Canvas = ({
     <div className="relative h-full w-full select-none overflow-hidden bg-bg">
       <CanvasTextLayer metrics={metrics} />
 
-      {/* Selection overlays + resize handles + endpoint handles */}
       <SelectionOverlay endpoints={endpointHandles} rects={selectionRects} />
 
-      {/* Marquee selection rectangle */}
       {marquee && (
         <MarqueeOverlay
           marquee={marquee}
@@ -323,10 +319,8 @@ export const Canvas = ({
         />
       )}
 
-      {/* Snap alignment guide lines */}
       <SnapGuides guides={snapGuides} metrics={metrics} viewport={viewport} />
 
-      {/* Mouse + gesture overlay */}
       <div
         {...bind()}
         className="absolute inset-0 touch-none"

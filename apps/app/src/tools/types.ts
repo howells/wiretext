@@ -16,7 +16,6 @@ export interface ToolPointer {
 
 export interface ToolHandler {
   cursor: string;
-  name: string;
   onCancel?: () => void;
   onMouseDown?: (col: number, row: number, e: ToolPointer) => void;
   onMouseMove?: (col: number, row: number, e: ToolPointer) => void;

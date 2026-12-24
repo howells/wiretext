@@ -208,11 +208,7 @@ export const fillDefaults = (
 
   const filled: WireObject[] = [];
 
-  for (let index = 0; index < objects.length; index += 1) {
-    const obj = objects[index];
-    if (!obj) {
-      continue;
-    }
+  for (const [index, obj] of objects.entries()) {
     const base: BaseObject = {
       annotation: obj.annotation,
       groupId: obj.groupId,
