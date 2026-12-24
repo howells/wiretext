@@ -481,13 +481,19 @@ const storedLayerSchema = z.object({
   visible: z.boolean().optional(),
 });
 
-/**
- * Full structural validation for persisted/shared V2 documents. Used by the
- * hosted share API and `/w/[id]` loader so malformed objects cannot be stored
- * or crash the editor on load.
- */
-export const storedDocumentSchema = z.object({
-  layers: z.array(storedLayerSchema).max(MAX_STORED_LAYERS),
-  objects: z.array(storedWireObjectSchema).max(MAX_STORED_OBJECTS),
+/** Checks every field of a V2 document, so malformed objects cannot crash the editor. */
+export const documentSchema = z.object({
+  layers: z.array(storedLayerSchema),
+  objects: z.array(storedWireObjectSchema),
   version: z.literal(2),
+});
+
+/**
+ * `documentSchema` plus the size limits of the hosted store. Used by the share
+ * API and the `/w/[id]` loader. Self-contained `#…` links have no such limits:
+ * they are what Share falls back to when a document is too big to store.
+ */
+export const storedDocumentSchema = documentSchema.extend({
+  layers: documentSchema.shape.layers.max(MAX_STORED_LAYERS),
+  objects: documentSchema.shape.objects.max(MAX_STORED_OBJECTS),
 });

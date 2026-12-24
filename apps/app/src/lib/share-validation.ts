@@ -1,6 +1,6 @@
 import type { DecodedDocument } from "@wiretext/engine";
 import { decodeDocument } from "@wiretext/engine";
-import { storedDocumentSchema } from "@wiretext/schemas";
+import { documentSchema, storedDocumentSchema } from "@wiretext/schemas";
 
 const SHORT_ID_RE = /^[A-Za-z0-9_-]{8,21}$/u;
 
@@ -35,6 +35,15 @@ export const parseValidDocument = (data: string): DecodedDocument | null => {
   }
   const result = storedDocumentSchema.safeParse(doc);
   return result.success ? doc : null;
+};
+
+/**
+ * Decode and validate the document in a self-contained `#…` link, or null when
+ * the link is damaged. These links may exceed the hosted store's size limits.
+ */
+export const parseHashDocument = (hash: string): DecodedDocument | null => {
+  const doc = decodeDocument(hash);
+  return documentSchema.safeParse(doc).success ? doc : null;
 };
 
 /** Structural validation beyond what decodeDocument checks. */

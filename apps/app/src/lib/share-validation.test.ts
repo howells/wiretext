@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   isValidDocument,
   isValidShortId,
+  parseHashDocument,
   parseValidDocument,
   resolveShareOrigin,
 } from "./share-validation";
@@ -152,6 +153,59 @@ describe("isValidDocument", () => {
       [layer("layer-1")]
     );
     expect(parseValidDocument(data)).not.toBeNull();
+  });
+});
+
+describe("parseHashDocument", () => {
+  const table = (fields: Record<string, unknown>) =>
+    encodeRaw({
+      layers: [layer("layer-1")],
+      objects: [
+        {
+          borderStyle: "single",
+          columns: ["Name", "Role"],
+          componentType: "table",
+          height: 6,
+          id: "obj-1",
+          layerId: "layer-1",
+          position: { col: 0, row: 0 },
+          rows: [["Ada", "Engineer"]],
+          type: "component",
+          width: 30,
+          zIndex: 0,
+          ...fields,
+        },
+      ],
+      version: 2,
+    });
+
+  it("reads a well-formed document", () => {
+    expect(parseHashDocument(table({}))?.objects).toHaveLength(1);
+  });
+
+  it("rejects a field of the wrong type", () => {
+    expect(parseHashDocument(table({ columns: "Name" }))).toBeNull();
+    expect(parseHashDocument(table({ rows: ["Ada"] }))).toBeNull();
+    expect(parseHashDocument(table({ position: null }))).toBeNull();
+  });
+
+  it("rejects text that is not a document", () => {
+    expect(parseHashDocument("###not-a-valid-payload###")).toBeNull();
+  });
+
+  it("reads documents too big for the hosted store", () => {
+    const objects = Array.from({ length: 501 }, (_, i) =>
+      box(`obj-${i}`, "layer-0")
+    );
+    const layers = Array.from({ length: 51 }, (_, i) => layer(`layer-${i}`));
+    const data = encodeDocument(objects, layers);
+    expect(parseValidDocument(data)).toBeNull();
+    expect(parseHashDocument(data)?.objects).toHaveLength(501);
+  });
+
+  it("migrates legacy bare-array links", () => {
+    const data = encodeRaw([box("obj-1", "layer-1")]);
+    expect(parseHashDocument(data)?.version).toBe(2);
   });
 });
 

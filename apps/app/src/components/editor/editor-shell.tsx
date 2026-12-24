@@ -2,7 +2,6 @@
 
 import type { CharMetrics, DecodedDocument, ObjectId } from "@wiretext/engine";
 import {
-  decodeDocument,
   encodeDocument,
   getConnectorBounds,
   getObjectBounds,
@@ -15,6 +14,7 @@ import { getCompactPanelClass } from "@/lib/compact-panel";
 import type { CompactPanel } from "@/lib/compact-panel";
 import { fitViewport, getTextEditViewport } from "@/lib/coordinates";
 import { isTouchFirst } from "@/lib/focus-editor";
+import { parseHashDocument } from "@/lib/share-validation";
 import { getShareUrl } from "@/lib/sharing";
 import { useCanvasEvents } from "@/lib/use-canvas-events";
 import { useCharMetrics } from "@/lib/use-char-metrics";
@@ -72,7 +72,7 @@ const loadInitialDocument = (
   if (!hash) {
     return "none";
   }
-  const decoded = decodeDocument(hash);
+  const decoded = parseHashDocument(hash);
   if (decoded && decoded.objects.length > 0) {
     store.loadDocument(decoded.objects, decoded.layers);
     return "hash";
